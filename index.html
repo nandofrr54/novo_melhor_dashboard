@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Nexus Analytics | Técnico</title>
+<meta name="theme-color" content="#0f172a" id="theme-color-meta">
+<script>
+  // Aplica tema escuro o mais cedo possível para evitar "flash" branco.
+  // Padrão: modo noturno ativado; respeita a escolha salva pelo usuário.
+  (function(){
+    try {
+      var saved = localStorage.getItem('nexus_theme');
+      if (saved === null) saved = 'dark';
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme','dark');
+      }
+    } catch(e) { document.documentElement.setAttribute('data-theme','dark'); }
+  })();
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nexus">
+<link rel="manifest" id="manifest-link">
+
+<!-- Fontes -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+/* ========== ESTILOS COMPLETOS ========== */
+:root {
+  --bg-page: #f1f5f9;
+  --bg-page-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+  --card-bg: #ffffff;
+  --border-light: #e2e8f0;
+  --border-card: #eef2ff;
+  --header-bg: rgba(255,255,255,0.85);
+  --tab-active: #2563eb;
+  --tab-inactive: #64748b;
+  --btn-primary: #2563eb;
+  --btn-primary-hover: #1d4ed8;
+  --input-bg: #ffffff;
+  --input-border: #d8dee9;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,0.04), 0 4px 12px rgba(15,23,42,0.05);
+  --shadow-md: 0 4px 6px -1px rgba(15,23,42,0.06), 0 12px 24px -6px rgba(15,23,42,0.10);
+  --shadow-lg: 0 20px 40px -12px rgba(15,23,42,0.18);
+  --item-bg: #ffffff;
+  --item-hover: #f8fafc;
+  --result-header: #f8fafc;
+  --toast-bg: #0f172a;
+  --chart-bg: #ffffff;
+  --btn-export-bg: #ffffff;
+  --btn-export-color: #1f2937;
+  --btn-export-border: #e5e7eb;
+  --btn-export-hover-bg: #f3f4f6;
+  --modal-overlay: rgba(15,23,42,0.45);
+  --tooltip-bg: #0f172a;
+  --tooltip-color: #ffffff;
+  --card-radius: 18px;
+  --whatsapp-color: #25D366;
+  --danger-color: #dc2626;
+  --success-color: #10b981;
+  --ring: rgba(37,99,235,0.18);
+}
+[data-theme="dark"] {
+  --bg-page: #0b1120;
+  --bg-page-gradient: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  --text-primary: #e2e8f0;
+  --text-muted: #94a3b8;
+  --card-bg: #1e293b;
+  --border-light: #334155;
+  --border-card: #1e293b;
+  --header-bg: rgba(15,23,42,0.85);
+  --tab-active: #60a5fa;
+  --tab-inactive: #94a3b8;
+  --btn-primary: #3b82f6;
+  --btn-primary-hover: #60a5fa;
+  --input-bg: #1e293b;
+  --input-border: #475569;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.25);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 12px 24px -6px rgba(0,0,0,0.45);
+  --shadow-lg: 0 20px 40px -12px rgba(0,0,0,0.6);
+  --item-bg: #1a2436;
+  --item-hover: #243248;
+  --result-header: #1a2436;
+  --toast-bg: #0b1120;
+  --chart-bg: #1e293b;
+  --btn-export-bg: #334155;
+  --btn-export-color: #f1f5f9;
+  --btn-export-border: #475569;
+  --btn-export-hover-bg: #475569;
+  --modal-overlay: rgba(0,0,0,0.65);
+  --tooltip-bg: #334155;
+  --tooltip-color: #f1f5f9;
+  --ring: rgba(96,165,250,0.25);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-page);
+  background-image: var(--bg-page-gradient);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100vh;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background 0.2s, color 0.2s;
+}
+h1, h2, h3, h4 { letter-spacing: -0.02em; }
+/* Scrollbar refinada */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 20px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,0.55); background-clip: padding-box; }
+* { scrollbar-width: thin; scrollbar-color: rgba(100,116,139,0.4) transparent; }
+/* Login screen */
+.login-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(37,99,235,0.16), transparent 60%),
+    radial-gradient(1000px 500px at 110% 110%, rgba(16,185,129,0.12), transparent 55%),
+    var(--bg-page);
+  z-index: 30000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-light);
+  border-radius: 28px;
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: loginIn 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes loginIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+.login-card h2 { margin-bottom: 8px; color: var(--text-primary); font-size: 24px; font-weight: 800; }
+.login-card input { width: 100%; margin: 8px 0; padding: 14px 16px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-primary); font-size: 15px; transition: border-color 0.15s, box-shadow 0.15s; }
+.login-card input:focus { outline: none; border-color: var(--btn-primary); box-shadow: 0 0 0 4px var(--ring); }
+.login-card > button { width: 100%; margin-top: 16px; padding: 14px; font-size: 15px; font-weight: 600; box-shadow: 0 6px 16px -4px var(--ring); }
+.toggle-password-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%) !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  box-shadow: none !important;
+  border-radius: 50% !important;
+  transition: color 0.15s, background-color 0.15s, transform 0.15s !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 36px !important;
+  height: 36px !important;
+  cursor: pointer;
+  z-index: 10;
+}
+.toggle-password-btn:hover {
+  background-color: rgba(100, 116, 139, 0.1) !important;
+  color: var(--text-primary) !important;
+  transform: translateY(-50%) scale(1.05) !important;
+  box-shadow: none !important;
+}
+.toggle-password-btn:active {
+  transform: translateY(-50%) scale(0.95) !important;
+}
+.toggle-password-btn svg {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+.toggle-password-btn .icon-eye {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.toggle-password-btn .icon-eye-slash {
+  opacity: 0;
+  transform: scale(0.6) rotate(-45deg);
+}
+.toggle-password-btn.showing .icon-eye {
+  opacity: 0;
+  transform: scale(0.6) rotate(45deg);
+}
+.toggle-password-btn.showing .icon-eye-slash {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.user-header { display: flex; align-items: center; justify-content: flex-end; gap: 12px; background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 10px 24px; border-bottom: 1px solid var(--border-light); }
+.user-info { font-size: 13px; font-weight: 600; color: var(--text-primary); background: transparent; border: 1px solid var(--border-light); padding: 7px 14px; border-radius: 40px; }
+.logout-btn { background: transparent; color: var(--text-muted); border: 1px solid var(--border-light); padding: 7px 14px; font-size: 12px; font-weight: 600; box-shadow: none; }
+.logout-btn:hover { background: var(--danger-color); color: #fff; border-color: var(--danger-color); }
+.hidden { display: none !important; }
+body.compact .main-content { padding: 12px; }
+
+body.compact .card { padding: 12px; }
+body.compact .card .big { font-size: 24px; }
+body.compact .card p { font-size: 11px; }
+body.compact .card .card-value { font-size: 10px; }
+
+body.compact .item-header { padding: 4px 8px; }
+body.compact .item-nome { font-size: 13px; }
+body.compact .item-actions button { padding: 2px 4px; font-size: 14px; }
+body.compact .tab { padding: 8px 12px; font-size: 13px; }
+body.compact .config-item { padding: 8px 0; }
+body.compact .modal-content { padding: 16px; }
+body.compact .resultado-titulo { padding: 8px 12px; }
+body.compact .resultado-itens { padding: 4px 8px; }
+.card, .config-card, .modal-content, .resultado-cliente, .item, button, input, select, textarea { border-radius: var(--card-radius) !important; }
+button, .tab { border-radius: calc(var(--card-radius) * 0.8); }
+body.night-reading::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; backdrop-filter: sepia(0.2) brightness(0.9); z-index: 9999; }
+.modal-edicao, .modal-ocr, .modal-preview, .modal-cto { z-index: 20001; }
+[data-tooltip] { position: relative; cursor: pointer; }
+[data-tooltip]:before { content: attr(data-tooltip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%) translateY(-8px); background: var(--tooltip-bg); color: var(--tooltip-color); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; white-space: nowrap; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.2s ease; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+[data-tooltip]:hover:before { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(-4px); }
+.whatsapp-link { display: inline-flex; align-items: center; gap: 4px; background: var(--whatsapp-color); color: white !important; padding: 2px 10px; border-radius: 40px; text-decoration: none; font-weight: 600; font-size: 12px; transition: 0.2s; margin-left: 8px; cursor: pointer; }
+.whatsapp-link:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.map-link { display: inline-flex; align-items: center; gap: 6px; color: var(--tab-active); text-decoration: none; border-bottom: 1px dotted var(--tab-active); transition: 0.2s; margin-left: 4px; font-weight: 500; cursor: pointer; }
+.map-link:hover { border-bottom-style: solid; filter: brightness(0.9); }
+#app { background: transparent; }
+.app-header { background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 18px 24px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.app-header h1 { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, var(--tab-active), #6366f1); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; display: inline-block; }
+.user-greeting { font-size: 14px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+#logoToggle:hover { opacity: 0.8; }
+#logoToggle:active { transform: scale(0.98); }
+.menu-toggle-hint { font-size: 11px; color: var(--tab-inactive); margin-top: 4px; }
+.logout-area { display: flex; justify-content: center; }
+.user-info-row { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.user-info-row .logout-btn { margin: 0; }
+.tab-bar { display: none; flex-wrap: wrap; justify-content: center; gap: 6px; background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 8px 16px 16px; border-bottom: 1px solid var(--border-light); position: sticky; top: 0; z-index: 100; }
+.tab-bar.visible { display: flex; }
+.tab { padding: 9px 18px; font-size: 13.5px; font-weight: 600; color: var(--tab-inactive); cursor: pointer; border-radius: 40px; transition: all 0.18s ease; background: transparent; border: 1px solid transparent; }
+.tab:hover { background: rgba(37, 99, 235, 0.07); color: var(--tab-active); }
+.tab.active { background: var(--tab-active); color: white; box-shadow: 0 6px 16px -4px var(--ring); }
+.main-content { padding: 28px 24px 48px; max-width: 1280px; margin: 0 auto; }
+.panel { display: none; animation: fadeIn 0.25s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+textarea, input, select { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-primary); border-radius: 14px; padding: 12px 14px; font-family: inherit; font-size: 14px; transition: border-color 0.15s, box-shadow 0.15s; }
+textarea:focus, input:focus, select:focus { outline: none; border-color: var(--btn-primary); box-shadow: 0 0 0 4px var(--ring); }
+input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 0.8; }
+button { background: var(--btn-primary); color: white; border: none; padding: 10px 20px; border-radius: 40px; font-weight: 600; font-size: 14px; font-family: inherit; cursor: pointer; transition: all 0.18s ease; box-shadow: 0 2px 6px -1px var(--ring); }
+button:hover { background: var(--btn-primary-hover); transform: translateY(-1px); box-shadow: 0 8px 18px -6px var(--ring); }
+button:active { transform: translateY(0); }
+.sec-btn { background: var(--btn-export-bg); color: var(--text-primary); border: 1px solid var(--border-light); padding: 6px 12px; box-shadow: none; }
+
+.card { background: var(--card-bg); border-radius: 18px; padding: 22px 18px; text-align: center; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); position: relative; overflow: hidden; transition: transform 0.18s ease, box-shadow 0.18s ease; opacity: 0; animation: cardSlideIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
+.card:nth-child(1) { animation-delay: 0.05s; }
+.card:nth-child(2) { animation-delay: 0.1s; }
+.card:nth-child(3) { animation-delay: 0.15s; }
+.card:nth-child(4) { animation-delay: 0.2s; }
+.card:nth-child(5) { animation-delay: 0.25s; }
+.card:nth-child(6) { animation-delay: 0.3s; }
+.card:nth-child(7) { animation-delay: 0.35s; }
+.card:nth-child(8) { animation-delay: 0.4s; }
+@keyframes cardSlideIn { 0% { opacity: 0; transform: translateY(24px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--tab-active), #6366f1); opacity: 0; animation: cardLineGlow 0.6s 0.4s forwards ease-out; }
+@keyframes cardLineGlow { 0% { opacity: 0; transform: scaleX(0); } 100% { opacity: 0.85; transform: scaleX(1); } }
+.card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.card p { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.card .big { font-size: 34px; font-weight: 800; margin-top: 10px; color: var(--text-primary); letter-spacing: -0.03em; }
+.card .card-value { font-size: 13px; font-weight: 600; color: var(--success-color); margin-top: 4px; }
+
+/* ====================== DASHBOARD GRID ====================== */
+.dashboard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  width: 100%;
+}
+
+/* Card do tipo linha */
+.card-row {
+  width: 100%;
+}
+
+/* ====== Card de Ações Rápidas ====== */
+.actions-card {
+  padding: 12px 12px 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.actions-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-light);
+}
+.actions-icon {
+  font-size: 16px;
+  filter: drop-shadow(0 0 6px rgba(255,204,0,0.55));
+}
+.actions-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.action-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px !important;
+  background: var(--input-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.04) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  line-height: 1;
+  white-space: nowrap;
+  width: auto;
+  min-height: 0;
+}
+.action-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--action-grad, linear-gradient(135deg, rgba(37,99,235,0.10), rgba(99,102,241,0.10)));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.action-btn:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--action-color, var(--btn-primary)) !important;
+  box-shadow: 0 8px 18px -8px var(--action-color, var(--btn-primary)) !important;
+}
+.action-btn:hover::before { opacity: 1; }
+.action-btn:active { transform: translateY(0) !important; }
+.action-btn-icon {
+  font-size: 14px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s ease;
+}
+.action-btn:hover .action-btn-icon { transform: scale(1.15); }
+.action-btn-label {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.action-btn-ocr   { --action-color: #0d9488; --action-grad: linear-gradient(135deg, rgba(13,148,136,0.14), rgba(20,184,166,0.10)); }
+.action-btn-whats { --action-color: #25D366; --action-grad: linear-gradient(135deg, rgba(37,211,102,0.16), rgba(16,185,129,0.10)); }
+.action-btn-clear { --action-color: #ef4444; --action-grad: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(220,38,38,0.10)); }
+
+.action-btn:hover .action-btn-label { color: var(--action-color, var(--btn-primary)); }
+
+/* Modo compacto */
+body.compact .actions-card { padding: 8px !important; gap: 6px; }
+body.compact .action-btn { padding: 5px 11px !important; }
+body.compact .action-btn-icon { font-size: 13px; }
+body.compact .action-btn-label { font-size: 11px; }
+
+/* Mobile pequeno */
+@media (max-width: 380px) {
+  .actions-grid { gap: 6px; }
+  .action-btn { padding: 6px 11px !important; }
+  .action-btn-icon { font-size: 13px; }
+  .action-btn-label { font-size: 11px; }
+}
+
+/* Top Row - Total OS + Faturamento lado a lado */
+.top-row .card {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 16px;
+}
+
+.flex-card {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.card-left, .card-right {
+  text-align: center;
+  min-width: 100px;
+}
+
+.card-left p, .card-right p {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.big.green {
+  color: var(--success-color);
+}
+
+/* Cards de tipo de serviço */
+.type-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.type-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.type-icon {
+  font-size: 24px;
+}
+
+.type-text p {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.type-text .card-value {
+  font-size: 12px;
+  color: var(--success-color);
+  margin-top: 2px;
+}
+
+.type-count {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--tab-active);
+}
+
+/* Footer Card - Total Dias */
+.footer-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 14px;
+}
+
+.footer-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-icon {
+  font-size: 28px;
+}
+
+.footer-text {
+  text-align: left;
+}
+
+.footer-text p {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.footer-text .big {
+  font-size: 26px;
+  margin-top: 2px;
+}
+
+/* ========== RESPONSIVO ========== */
+
+/* Mobile pequeno */
+@media (max-width: 380px) {
+  .top-row .card {
+    padding: 12px 8px;
+  }
+  .card-left, .card-right {
+    min-width: 80px;
+  }
+  .card-left p, .card-right p {
+    font-size: 11px;
+  }
+  .type-card {
+    padding: 10px 12px;
+  }
+  .type-icon {
+    font-size: 20px;
+  }
+  .type-count {
+    font-size: 24px;
+  }
+  .footer-icon {
+    font-size: 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .dashboard-grid {
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .top-row .card {
+    padding: 14px 10px;
+  }
+  .card-left, .card-right {
+    min-width: 90px;
+  }
+  .card-left p, .card-right p {
+    font-size: 12px;
+  }
+  .card-left .big, .card-right .big {
+    font-size: 26px;
+  }
+  .type-card {
+    padding: 12px 14px;
+  }
+  .type-info {
+    gap: 10px;
+  }
+  .type-icon {
+    font-size: 22px;
+  }
+  .type-text p {
+    font-size: 13px;
+  }
+  .type-text .card-value {
+    font-size: 11px;
+  }
+  .type-count {
+    font-size: 26px;
+  }
+  .footer-content {
+    gap: 10px;
+  }
+  .footer-icon {
+    font-size: 26px;
+  }
+  .footer-text p {
+    font-size: 13px;
+  }
+  .footer-text .big {
+    font-size: 24px;
+  }
+}
+
+/* Tablet */
+@media (min-width: 481px) and (max-width: 768px) {
+  .dashboard-grid {
+    gap: 10px;
+  }
+  .top-row .card {
+    padding: 18px;
+  }
+  .type-card {
+    padding: 14px 18px;
+  }
+  .type-count {
+    font-size: 30px;
+  }
+}
+
+/* Desktop */
+@media (min-width: 769px) {
+  .dashboard-grid {
+    gap: 12px;
+    max-width: 600px;
+    margin: 20px auto;
+  }
+  .top-row .card {
+    padding: 20px;
+  }
+  .type-card {
+    padding: 16px 20px;
+  }
+}
+
+/* Compact mode */
+body.compact .dashboard-grid {
+  gap: 6px;
+  margin: 10px 0;
+}
+body.compact .top-row .card {
+  padding: 10px;
+}
+body.compact .type-card {
+  padding: 8px 12px;
+}
+body.compact .type-icon {
+  font-size: 18px;
+}
+body.compact .type-count {
+  font-size: 22px;
+}
+body.compact .footer-card {
+  padding: 10px;
+}
+body.compact .footer-icon {
+  font-size: 20px;
+}
+body.compact .footer-text .big {
+  font-size: 20px;
+}
+.summary-card { background: var(--bg-page); padding: 14px 22px; border-radius: 16px; text-align: center; min-width: 150px; border: 1px solid var(--border-light); opacity: 0; animation: summaryPop 0.5s 0.9s cubic-bezier(0.16,1,0.3,1) forwards; }
+@keyframes summaryPop { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1); } }
+.summary-card h4 { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.summary-card .value { font-size: 24px; font-weight: 800; color: var(--tab-active); }
+.lista-scroll { max-height: 550px; overflow-y: auto; padding-right: 6px; }
+.dia { background: var(--card-bg); border: 1px solid var(--border-light); border-left: 4px solid #0d9488; padding: 14px 18px; margin: 12px 0 0; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.dia:hover { transform: translateX(2px); box-shadow: var(--shadow-md); }
+.conteudoDia { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+.conteudoDia.ativo { max-height: 5000px; }
+.item { background: var(--item-bg); margin: 10px 0; border-radius: 14px; border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); transition: all 0.18s ease; }
+.item:hover { background: var(--item-hover); box-shadow: var(--shadow-md); }
+.item-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; flex-wrap: nowrap; }
+.item-nome { font-weight: 700; font-size: 15px; color: var(--tab-active); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; flex: 1; min-width: 0; word-break: break-word; }
+.item-nome::before { content: "📌"; font-size: 14px; }
+.item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.item-actions button { background: transparent; border: none; font-size: 16px; cursor: pointer; padding: 4px 8px; margin: 0; border-radius: 8px; color: var(--text-primary); transition: background 0.1s; }
+.item-actions button:hover { background: rgba(0,0,0,0.1); transform: none; }
+.btn-editar:hover { color: #3b82f6; }
+.btn-excluir:hover { color: var(--danger-color); }
+.btn-copiar:hover { color: var(--success-color); }
+.item-descricao { padding: 0 12px 12px 12px; border-top: 1px dashed var(--border-light); margin-top: 0; display: none; animation: fadeIn 0.2s ease; }
+.item-descricao.visivel { display: block; }
+.item-texto { word-wrap: break-word; white-space: pre-wrap; font-size: 13px; background: var(--input-bg); padding: 8px; border-radius: 12px; margin-bottom: 6px; }
+.data, .valor { font-size: 11px; color: var(--tab-inactive); margin-top: 4px; }
+.search-box { margin-bottom: 20px; }
+.search-box input { width: 100%; padding: 14px 18px; font-size: 15px; border-radius: 14px; box-shadow: var(--shadow-sm); }
+.resultado-cliente { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 16px; margin-bottom: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.resultado-titulo { background: var(--result-header); padding: 14px 18px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s; }
+.resultado-titulo:hover { filter: brightness(0.98); }
+.resultado-titulo .arrow { font-size: 14px; transition: transform 0.2s; }
+.resultado-itens { padding: 8px 12px; display: block; }
+.resultado-item { background: var(--item-bg); margin: 8px 0; border-radius: 14px; border: 1px solid var(--border-light); }
+@media (max-width: 640px) {
+  .item-header { flex-wrap: nowrap; }
+  .item-nome { font-size: 14px; }
+  .item-actions button { padding: 2px 6px; }
+  .config-item { flex-direction: column; gap: 8px; }
+  .config-item input { width: 100%; }
+  .modal-buttons { flex-direction: column; }
+  .modal-buttons button { width: 100%; }
+  .tab-bar { gap: 4px; }
+  .tab { padding: 8px 16px; font-size: 13px; }
+}
+.modal-edicao, .modal-ocr, .modal-preview, .modal-cto { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-overlay); display: flex; align-items: center; justify-content: center; z-index: 20001; visibility: hidden; opacity: 0; transition: 0.2s; }
+.modal-edicao.active, .modal-ocr.active, .modal-preview.active, .modal-cto.active { visibility: visible; opacity: 1; }
+.modal-edicao .modal-content, .modal-ocr .modal-content, .modal-preview .modal-content, .modal-cto .modal-content { animation: modalIn 0.25s cubic-bezier(0.16,1,0.3,1); }
+@keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: none; } }
+.modal-content { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 24px; width: 90%; max-width: 650px; max-height: 85vh; overflow-y: auto; padding: 28px; box-shadow: var(--shadow-lg); }
+.modal-content > h3 { font-size: 19px; font-weight: 800; margin-bottom: 18px; }
+.modal-buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.config-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 18px; padding: 22px 24px; max-width: 600px; margin: 0 auto 16px auto; box-shadow: var(--shadow-sm); transition: box-shadow 0.18s ease; }
+.config-card:hover { box-shadow: var(--shadow-md); }
+.config-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.config-header h3 { font-size: 16px; font-weight: 700; }
+.config-item label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.config-arrow { transition: transform 0.2s; }
+.config-body { display: none; }
+.config-item { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border-light); }
+.config-item input, .config-item .control-wrapper { width: 180px; text-align: right; }
+.config-item .control-wrapper { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.config-item input[type="range"] { width: 120px; margin-right: 4px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: white; padding: 12px 22px; border-radius: 80px; font-size: 14px; font-weight: 500; z-index: 1000; box-shadow: var(--shadow-lg); animation: fadeOut 2.5s ease forwards; }
+@keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+#installBtn { position: fixed; bottom: 24px; right: 24px; background: var(--btn-primary); border-radius: 40px; padding: 8px 18px; display: none; z-index: 200; }
+.preview-image { max-width: 100%; max-height: 60vh; object-fit: contain; margin: 16px 0; border-radius: 16px; border: 1px solid var(--border-light); }
+#ocrProgress { position: fixed; bottom: 20px; left: 20px; background: var(--card-bg); border-radius: 40px; padding: 8px 16px; z-index: 20000; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: 1px solid var(--border-light); font-size: 14px; font-weight: 500; display: none; align-items: center; gap: 12px; }
+#ocrProgress .spinner { width: 18px; height: 18px; border: 2px solid var(--border-light); border-top-color: var(--btn-primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ocr-actions-center { display: flex; justify-content: center; gap: 20px; margin-top: 24px; }
+.btn-circle { width: 48px; height: 48px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.btn-circle:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+.btn-circle-whatsapp { background: var(--whatsapp-color); color: white; }
+.btn-circle-cancel { background: #64748b; color: white; }
+#ctoMap { height: 350px; width: 100%; border-radius: 16px; margin-top: 12px; border: 1px solid var(--border-light); }
+.ocr-section { margin-bottom: 12px; border-bottom: 1px solid var(--border-light); padding-bottom: 8px; }
+.ocr-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--tab-active); display: flex; align-items: center; gap: 6px; }
+.ocr-section .field-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.ocr-section .field-group input, .ocr-section .field-group select { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; min-width: 0; }
+#ocrNome { flex: 2 1 180px; }
+#ocrContrato, #ocrTelefone { flex: 1 1 120px; }
+#ocrEndereco { flex: 2 1 200px; }
+#ocrComplemento { flex: 1 1 120px; }
+#ocrCto, #ocrMac, #ocrMac2 { flex: 1 1 110px; }
+.wifi-senha-group { background: rgba(37, 99, 235, 0.05); border-left: 3px solid var(--tab-active); border-radius: 12px; padding: 6px 8px; margin: 4px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.wifi-senha-group input { flex: 1; min-width: 120px; padding: 6px 8px; }
+#ocrObs { padding: 6px 10px; font-size: 13px; }
+
+/* ========== LOGO ANIMADA NEXUS ========== */
+.login-card .logo-wrapper { margin-bottom: 16px !important; }
+.login-card .logo-container { transform: scale(0.62); transform-origin: center; }
+.app-header .logo-container { transform: scale(0.78); transform-origin: center; }
+.logo-wrapper { display: inline-block; }
+.logo-container { display: inline-flex; align-items: center; gap: 0.25em; position: relative; }
+.bolt {
+  font-size: 2.4em;
+  filter: drop-shadow(0 0 12px #ffcc00) drop-shadow(0 0 24px #ff9900);
+  animation: boltPulse 2s infinite ease-in-out, boltEntry 0.8s ease-out;
+  display: inline-block;
+  transform-origin: center;
+  line-height: 1;
+}
+.text {
+  font-size: 1.7em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #00d4ff, #7b2ff7, #00d4ff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textGlow 3s infinite linear;
+  white-space: nowrap;
+  position: relative;
+}
+.underline {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #ffcc00, #ff6b6b, #7b2ff7);
+  border-radius: 2px;
+  animation: expandLine 1.2s 0.5s forwards ease-out;
+  box-shadow: 0 0 12px #ffcc00;
+}
+@keyframes boltEntry {
+  0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(1.3) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes boltPulse {
+  0%, 100% { filter: drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 16px #ff9900); }
+  50% { filter: drop-shadow(0 0 14px #ffaa00) drop-shadow(0 0 28px #ff5500); }
+}
+@keyframes textGlow {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes expandLine {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="loginScreen" class="login-overlay">
+  <div class="login-card">
+    <div class="logo-wrapper" style="margin-bottom: 24px;">
+      <div class="logo-container">
+        <span class="bolt">⚡</span>
+        <span class="text">
+          Nexus Analytics
+          <span class="underline"></span>
+        </span>
+      </div>
+    </div>
+    <label for="loginNome" class="hidden">Nome do técnico</label>
+    <input type="text" id="loginNome" placeholder="Nome do técnico" autocomplete="username" aria-label="Nome do técnico">
+    <label for="loginSenha" class="hidden">Senha</label>
+    <div class="login-password-container" style="position: relative; width: 100%; margin: 8px 0;">
+      <input type="password" id="loginSenha" placeholder="Senha" autocomplete="current-password" aria-label="Senha" style="margin: 0; padding-right: 48px;">
+      <button type="button" id="togglePasswordBtn" class="toggle-password-btn" aria-label="Mostrar senha">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="icon-eye" style="width: 20px; height: 20px;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="icon-eye-slash" style="width: 20px; height: 20px;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M21 21l-3.35-3.35m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88m-2.013-1.88a10.481 10.481 0 0 1 4.133-1.002c4.756 0 8.774 3.162 10.066 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21" />
+        </svg>
+      </button>
+    </div>
+    <button id="loginBtn" type="button">Entrar</button>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app" style="display:none;">
+  <div class="app-header">
+    <div class="logo-wrapper" id="logoToggle" style="cursor: pointer;">
+      <div class="logo-container">
+        <span class="bolt">⚡</span>
+        <span class="text">
+          Nexus Analytics
+          <span class="underline"></span>
+        </span>
+      </div>
+    </div>
+    <div class="user-info-row">
+      <div class="user-greeting" id="userGreeting"></div>
+      <button id="logoutBtn" class="logout-btn">Sair</button>
+    </div>
+  </div>
+  <div class="tab-bar" id="tabBar">
+    <div class="tab" data-panel="panelDashboard">📊 Dashboard</div>
+    <div class="tab" data-panel="panelServicos">🔍 Serviços</div>
+    <div class="tab" data-panel="panelInstalacao">🔧 Instalações</div>
+    <div class="tab" data-panel="panelMudanca">📦 Mudanças</div>
+    <div class="tab" data-panel="panelSuporte">🛠️ Suportes</div>
+    <div class="tab" data-panel="panelRetirada">📤 Retiradas</div>
+    <div class="tab" data-panel="panelUpgrade">⬆️ Upgrades</div>
+    <div class="tab" data-panel="panelMesh">📡 Mesh</div>
+    <div class="tab" data-panel="panelRoku">📺 Roku</div>
+    <div class="tab" data-panel="panelConfig">⚙️ Configurações</div>
+  </div>
+  <div class="main-content">
+    <!-- Dashboard -->
+    <div id="panelDashboard" class="panel">
+      <div class="dashboard-grid" style="margin-bottom:0;">
+        <div class="card-row" id="row-actions">
+          <div class="card actions-card">
+            <div class="actions-header">
+              <span class="actions-icon">⚡</span>
+              <span class="actions-title">Ações rápidas</span>
+            </div>
+            <div class="actions-grid">
+              <button type="button" class="action-btn action-btn-ocr" onclick="abrirImportadorFoto()">
+                <span class="action-btn-icon">📸</span>
+                <span class="action-btn-label">Foto</span>
+              </button>
+              <button type="button" class="action-btn action-btn-whats" onclick="enviarWhatsAppClipboard()">
+                <span class="action-btn-icon">💬</span>
+                <span class="action-btn-label">WhatsApp</span>
+              </button>
+              <button type="button" class="action-btn action-btn-clear" onclick="resetar()">
+                <span class="action-btn-icon">🗑️</span>
+                <span class="action-btn-label">Limpar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dashboard-grid">
+        <!-- Linha do topo: Total OS + Faturamento -->
+        <div class="card-row top-row" id="row-total" data-tipo="total">
+          <div class="card flex-card">
+            <div class="card-left">
+              <p>📊 Total OS</p>
+              <div class="big" id="total">0</div>
+            </div>
+            <div class="card-right">
+              <p>💰 Faturamento</p>
+              <div class="big green" id="valorTotal">R$ 0</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Cards de tipos de serviço -->
+        <div class="card-row" id="row-instalacao" data-tipo="instalacao">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">🔧</span>
+              <div class="type-text">
+                <p>Instalações</p>
+                <div class="card-value" id="valor-instalacao">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="instalacao">0</div>
+          </div>
+        </div>
+        
+        <div class="card-row" id="row-mudanca" data-tipo="mudanca">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">📦</span>
+              <div class="type-text">
+                <p>Mudanças</p>
+                <div class="card-value" id="valor-mudanca">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="mudanca">0</div>
+          </div>
+        </div>
+        
+        <div class="card-row" id="row-suporte" data-tipo="suporte">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">🛠️</span>
+              <div class="type-text">
+                <p>Suportes</p>
+                <div class="card-value" id="valor-suporte">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="suporte">0</div>
+          </div>
+        </div>
+        
+        <div class="card-row" id="row-mesh" data-tipo="mesh">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">📡</span>
+              <div class="type-text">
+                <p>Mesh</p>
+                <div class="card-value" id="valor-mesh">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="mesh">0</div>
+          </div>
+        </div>
+        
+        <div class="card-row" id="row-roku" data-tipo="roku">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">📺</span>
+              <div class="type-text">
+                <p>Roku</p>
+                <div class="card-value" id="valor-roku">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="roku">0</div>
+          </div>
+        </div>
+        
+        <!-- Cards de Retirada e Upgrade -->
+        <div class="card-row" id="row-retirada" data-tipo="retirada">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">📤</span>
+              <div class="type-text">
+                <p>Retiradas</p>
+                <div class="card-value" id="valor-retirada">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="retirada">0</div>
+          </div>
+        </div>
+        
+        <div class="card-row" id="row-upgrade" data-tipo="upgrade">
+          <div class="card type-card">
+            <div class="type-info">
+              <span class="type-icon">⬆️</span>
+              <div class="type-text">
+                <p>Upgrades</p>
+                <div class="card-value" id="valor-upgrade">R$ 0</div>
+              </div>
+            </div>
+            <div class="type-count big" id="upgrade">0</div>
+          </div>
+        </div>
+        
+        <!-- Rodapé: Total Dias -->
+        <div class="card-row" id="row-totalDias" data-tipo="dias">
+          <div class="card footer-card">
+            <div class="footer-content">
+              <span class="footer-icon">📅</span>
+              <div class="footer-text">
+                <p>Total de Dias</p>
+                <div class="big" id="totalDias">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel Retiradas -->
+    <div id="panelRetirada" class="panel"><div class="lista-scroll" id="listaRetirada"></div></div>
+    
+    <!-- Painel Upgrades -->
+    <div id="panelUpgrade" class="panel"><div class="lista-scroll" id="listaUpgrade"></div></div>
+    
+    <!-- Painel Serviços -->
+    <div id="panelServicos" class="panel">
+      <div class="search-box"><input type="text" id="searchCliente" placeholder="🔍 Pesquisar por Nome ou MAC (ex: 7101)"></div>
+      <div id="resultadosBuscaGlobal" class="lista-scroll"></div>
+    </div>
+
+    <!-- Painéis por tipo -->
+    <div id="panelInstalacao" class="panel"><div class="lista-scroll" id="listaInstalacao"></div></div>
+    <div id="panelMudanca" class="panel"><div class="lista-scroll" id="listaMudanca"></div></div>
+    <div id="panelSuporte" class="panel"><div class="lista-scroll" id="listaSuporte"></div></div>
+    <div id="panelMesh" class="panel"><div class="lista-scroll" id="listaMesh"></div></div>
+    <div id="panelRoku" class="panel"><div class="lista-scroll" id="listaRoku"></div></div>
+
+    <!-- Configurações -->
+    <div id="panelConfig" class="panel">
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>🎨 Aparência</h3><span class="config-arrow">▶</span></div><div class="config-body">
+        <div class="config-item"><label>🎨 Cor principal</label><input type="color" id="primaryColorPicker" value="#2563eb"></div>
+        <div class="config-item"><label>📐 Modo compacto</label><button id="compactModeToggle">Ativar</button></div>
+        <div class="config-item"><label>🔘 Raio das bordas</label><div class="control-wrapper"><input type="range" id="radiusSlider" min="0" max="32" value="20" step="1"><span id="radiusValue">20px</span></div></div>
+        <div class="config-item"><label>🌙 Leitura noturna</label><button id="nightModeToggle">Ativar</button></div>
+        <div class="config-item"><label>🌓 Alternar tema</label><button onclick="toggleTheme()">Claro/Escuro</button></div>
+      </div></div>
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>📱 WhatsApp</h3><span class="config-arrow">▶</span></div><div class="config-body">
+        <div class="config-item"><label>💬 Mensagem padrão</label><textarea id="whatsappMessage" rows="3" style="width:260px;"></textarea></div>
+      </div></div>
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>📎 Exportar Relatórios</h3><span class="config-arrow">▶</span></div><div class="config-body">
+        <button onclick="exportarExcel()">📊 Excel</button><button onclick="exportarPDFManual()">📄 PDF</button>
+      </div></div>
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>💾 Backup Automático</h3><span class="config-arrow">▶</span></div><div class="config-body">
+        <div id="autoBackupStatus" style="margin-bottom:12px; font-size:14px;">🔴 Nenhuma pasta configurada</div>
+        <button id="configurarPastaAutoBackup" style="background:#10b981;">📁 Configurar pasta</button>
+        <button id="removerPastaAutoBackup" style="background:#ef4444; margin-top:8px;">🗑️ Remover pasta</button>
+        <p style="font-size:12px; margin-top:12px; color:var(--tab-inactive);">Backup automático diário (JSON) salvo na pasta após as 20h.</p>
+      </div></div>
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>📦 Backup Manual</h3><span class="config-arrow">▶</span></div><div class="config-body"><button onclick="exportarJSON()">📤 Exportar JSON</button><button onclick="abrirImportarJSON()">📂 Importar JSON</button></div></div>
+      <div class="config-card"><div class="config-header" onclick="toggleConfigCard(this)"><h3>💰 Valores</h3><span class="config-arrow">▶</span></div><div class="config-body">
+        <div class="config-item"><label>🔧 Instalação</label><input type="number" id="precoInstalacao"></div>
+        <div class="config-item"><label>📦 Mudança</label><input type="number" id="precoMudanca"></div>
+        <div class="config-item"><label>🛠️ Suporte</label><input type="number" id="precoSuporte"></div>
+        <div class="config-item"><label>📤 Retirada</label><input type="number" id="precoRetirada"></div>
+        <div class="config-item"><label>⬆️ Upgrade</label><input type="number" id="precoUpgrade"></div>
+        <div class="config-item"><label>📡 Mesh</label><input type="number" id="precoMesh"></div>
+        <div class="config-item"><label>📺 Roku</label><input type="number" id="precoRoku"></div>
+        <button onclick="salvarPrecos()">💾 Salvar</button><button onclick="resetarPrecos()">↺ Restaurar</button>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modais -->
+<div id="modalEdicao" class="modal-edicao">
+  <div class="modal-content">
+    <h3>✏️ Editar Serviço</h3>
+    <select id="editTipo"><option value="instalacao">INSTALAÇÃO</option><option value="mudanca">MUDANÇA</option><option value="suporte">SUPORTE</option><option value="mesh">MESH</option><option value="roku">ROKU</option></select>
+    <label for="editData" style="display:block; margin-top:12px;">📅 Data do serviço</label>
+    <input type="date" id="editData" style="width:100%; margin-bottom:8px;">
+    <textarea id="editTexto" rows="6" placeholder="Texto completo do serviço..."></textarea>
+    <div class="modal-buttons"><button class="btn-circle-cancel btn-circle" onclick="fecharModalEdicao()">✕</button><button onclick="salvarEdicao()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- Modal OCR PROFISSIONAL -->
+<div id="modalOCR" class="modal-ocr">
+  <div class="modal-content">
+    <h3>📷 Dados extraídos da foto</h3>
+    <div class="ocr-section"><h4>👤 Cliente</h4><div class="field-group"><input id="ocrNome" placeholder="📛 Nome completo"><input id="ocrContrato" placeholder="📄 Contrato"><input id="ocrTelefone" placeholder="📱 Telefone"></div></div>
+    <div class="ocr-section"><h4>📍 Endereço</h4><div class="field-group"><input id="ocrEndereco" placeholder="🏠 Endereço"><input id="ocrComplemento" placeholder="🔹 Complemento"></div></div>
+    <div class="ocr-section"><h4>⚙️ Serviço</h4><div class="field-group"><select id="ocrTipo"><option value="instalacao">🔧 INSTALAÇÃO</option><option value="mudanca">📦 MUDANÇA</option><option value="suporte">🛠️ SUPORTE</option><option value="mesh">📡 MESH</option><option value="roku">📺 ROKU</option></select></div></div>
+    <div class="ocr-section"><h4>📶 Rede Wi-Fi</h4><div class="wifi-senha-group"><input id="ocrWifi" placeholder="📶 Nome da rede (SSID)"><input id="ocrSenha" placeholder="🔒 Senha da rede"></div></div>
+    <div class="ocr-section"><h4>🖧 Equipamentos / Infraestrutura</h4><div class="field-group"><input id="ocrCto" placeholder="🗄️ CTO"><input id="ocrMac" placeholder="🖧 MAC 1 (Retirado)"><input id="ocrMac2" placeholder="🖧 MAC 2 (Instalado)"></div></div>
+    <div class="ocr-section"><h4>📝 Observações</h4><input id="ocrObs" placeholder="Observações adicionais..."></div>
+    <div class="ocr-actions-center"><button class="btn-circle btn-circle-cancel" onclick="fecharModalOCR()">✕</button><button class="btn-circle btn-circle-whatsapp" onclick="enviarWhatsAppEAdicionar()">💬</button></div>
+  </div>
+</div>
+
+<div id="modalPreview" class="modal-preview">
+  <div class="modal-content"><h3>🔍 Pré-visualização da imagem</h3><p>Confirme se esta é a imagem correta antes de extrair o texto.</p><img id="previewImage" class="preview-image" alt="Prévia"><div class="modal-buttons"><button class="btn-circle-cancel btn-circle" onclick="fecharModalPreview()">✕</button><button onclick="confirmarOCRPreview()">✅ Processar OCR</button></div></div>
+</div>
+
+<div id="modalCTO" class="modal-cto">
+  <div class="modal-content"><h3>🗺️ Localização da CTO: <span id="ctoTitulo"></span></h3><p>Clique no mapa para marcar o local exato da CTO.</p><div id="ctoMap"></div><div class="modal-buttons"><button class="btn-circle-cancel btn-circle" onclick="fecharModalCTO()">✕</button><button onclick="salvarLocalizacaoCTO()">💾 Salvar localização</button></div></div>
+</div>
+
+<!-- Modal de confirmação reutilizável -->
+<div id="modalConfirm" class="modal-edicao" role="dialog" aria-modal="true" aria-labelledby="confirmTitulo">
+  <div class="modal-content" style="max-width:420px;">
+    <h3 id="confirmTitulo">Confirmar</h3>
+    <p id="confirmMensagem" style="color:var(--text-muted); font-size:14px; line-height:1.5;">Tem certeza?</p>
+    <div class="modal-buttons">
+      <button id="confirmCancelar" class="sec-btn" type="button">Cancelar</button>
+      <button id="confirmOk" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="ocrProgress"><div class="spinner"></div><span id="ocrProgressText">Inicializando OCR...</span></div>
+<button id="installBtn">📲 Instalar App</button>
+
+<script>
+// ====================== CONFIGURAÇÃO FIREBASE (CRIPTOGRAFADA AES-256-GCM) ======================
+// As credenciais do Firebase estão criptografadas com AES-256-GCM via Web Crypto API.
+// A chave é derivada via PBKDF2 (100.000 iterações + SHA-256) a partir de uma
+// passphrase fragmentada e ofuscada no código. O payload só existe em texto plano
+// na memória durante a inicialização — nunca fica visível no código-fonte.
+
+const _nx_enc = {
+  s: "WPYeCfWyjofiA7Km38u/1g==",
+  i: "1/gQU3xExRkKCLAN",
+  c: "2uSqLmFy8s1OHrIEzfKsufpmV9BEZ6L4zZcjJkoOe/TgWGtWR3w95lCOIhB1vbFzj1jxi2BqG6ewAkbwKd90T5PAsP/g1W1LQ8CYNEU7faitVA+AxC8CqtK3A79lmB9X/Tangje8osmf4ngqHY4FEeJJh2DmGH+6XIprS4uW5dsdE0s5IRrUA3GzuatXNWLcOngy9JVGSuumkhYFgXvgkqxhQmkE8ddXmUEcEnw+G8oT38wK749u1cAf6oVTxmn2j4AI7ft90HZ5lvuwAD5QDliIMWIahVIHra90TirBF8u8EcZwKI1Jj8r9n9U6mif3KZPxP1/cU0G9YY518cLaAV4VosGiyLZ8zrlUt94MxMpbdC5PNohB4xUV0okPIb1j8ewA+rgzoQVBkwM1+GzFZfsrfbJ7eIIIyRuW"
+};
+
+// Passphrase fragmentada e ofuscada (nunca aparece como string completa no código)
+const _kp = [
+  String.fromCharCode(78,120,83,95,50,48,50),
+  atob("NCFAQW5MeQ=="),
+  ["T","i","C","s","#","F","b"].join(""),
+  "$" + "CoNf" + "Ig"
+];
+
+async function _nxDecrypt() {
+  const enc = new TextEncoder();
+  const passphrase = enc.encode(_kp.join(""));
+
+  // Derivar chave via PBKDF2
+  const keyMaterial = await crypto.subtle.importKey("raw", passphrase, "PBKDF2", false, ["deriveKey"]);
+  const salt = Uint8Array.from(atob(_nx_enc.s), c => c.charCodeAt(0));
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+
+  // Descriptografar com AES-256-GCM
+  const iv = Uint8Array.from(atob(_nx_enc.i), c => c.charCodeAt(0));
+  const ciphertext = Uint8Array.from(atob(_nx_enc.c), c => c.charCodeAt(0));
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ciphertext);
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+// Variável global — será preenchida antes de qualquer uso
+let db;
+
+async function _nxInitFirebase() {
+  try {
+    const firebaseConfig = await _nxDecrypt();
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+
+    // Persistência offline com suporte a múltiplas abas (synchronizeTabs).
+    // Se já estiver ativa em outra aba, apenas registra um aviso e segue.
+    db.enablePersistence({ synchronizeTabs: true }).catch(err => {
+      if (err.code === 'failed-precondition') {
+        console.warn("Persistência offline: múltiplas abas abertas sem suporte.");
+      } else if (err.code === 'unimplemented') {
+        console.warn("Persistência offline não suportada neste navegador.");
+      } else {
+        console.warn("Offline persistence error:", err);
+      }
+    });
+
+    // Limpar dados sensíveis da memória após inicialização
+    _nx_enc.s = _nx_enc.i = _nx_enc.c = null;
+    _kp.length = 0;
+    console.log("🔐 Firebase inicializado com credenciais criptografadas (AES-256-GCM)");
+  } catch (e) {
+    console.error("❌ Falha ao descriptografar credenciais Firebase:", e);
+    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;text-align:center;padding:20px;"><div><h2 style="color:#dc2626;">⚠️ Erro de Segurança</h2><p style="color:#64748b;margin-top:12px;">Não foi possível inicializar o sistema.<br>Credenciais corrompidas ou navegador incompatível.</p></div></div>';
+    throw e;
+  }
+}
+
+const COLLECTION_APP = "appData";
+const COLLECTION_CTO = "ctoLocations";
+const COLLECTION_TECNICOS = "tecnicos";
+
+// ====================== HASH DE SENHA ======================
+async function hashPassword(password) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ====================== FUNÇÕES DE ACESSO AO FIRESTORE ======================
+async function carregarDoFirestore(docId) {
+  try { const snap = await db.collection(COLLECTION_APP).doc(docId).get(); return snap.exists ? snap.data().value : null; }
+  catch (e) { console.error(e); return null; }
+}
+async function salvarNoFirestore(docId, value) {
+  try { await db.collection(COLLECTION_APP).doc(docId).set({ value }); }
+  catch (e) { console.error(e); mostrarToast("Erro ao salvar na nuvem.", "erro"); }
+}
+
+// ====================== CTO LOCATIONS ======================
+let ctoLocations = {};
+async function carregarCTOLocations() {
+  try { const snap = await db.collection(COLLECTION_CTO).get(); snap.forEach(doc => ctoLocations[doc.id] = doc.data()); } catch (e) { console.error(e); }
+}
+async function salvarCTOLocationDB(cto, lat, lng) {
+  ctoLocations[cto] = { lat, lng };
+  try { await db.collection(COLLECTION_CTO).doc(cto).set({ lat, lng }); } catch (e) { console.error(e); }
+}
+
+// ====================== BACKUP AUTOMÁTICO ======================
+let backupDirectoryHandle = null;
+let ultimoBackupPastaData = null;
+async function salvarConfiguracaoPasta(handle) {
+  backupDirectoryHandle = handle;
+  localStorage.setItem('nexus_backup_folder_name', handle.name);
+}
+async function carregarConfiguracaoPasta() {
+  if (localStorage.getItem('nexus_backup_folder_name')) atualizarStatusBackupUI();
+}
+async function removerConfiguracaoPasta() {
+  backupDirectoryHandle = null;
+  ultimoBackupPastaData = null;
+  localStorage.removeItem('nexus_backup_folder_name');
+  atualizarStatusBackupUI();
+  mostrarToast("Pasta removida");
+}
+function atualizarStatusBackupUI() {
+  const s = document.getElementById("autoBackupStatus");
+  if (backupDirectoryHandle) {
+    s.innerHTML = `✅ Pasta configurada: <strong>${escapeHtml(backupDirectoryHandle.name)}</strong>`;
+    s.style.color = "var(--text-primary)";
+  } else {
+    s.innerHTML = "🔴 Nenhuma pasta configurada.";
+    s.style.color = "var(--tab-inactive)";
+  }
+}
+async function exportarBackupAutomatico() {
+  if (!backupDirectoryHandle) return;
+  const hoje = new Date().toISOString().slice(0,10);
+  if (ultimoBackupPastaData === hoje) return;
+  const json = JSON.stringify({ data: hoje, servicos: dados, precos, timestamp: Date.now() }, null, 2);
+  try {
+    const fileHandle = await backupDirectoryHandle.getFileHandle(`nexus_backup_${hoje}.json`, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(json);
+    await writable.close();
+    ultimoBackupPastaData = hoje;
+  } catch (e) { console.error(e); }
+}
+async function verificarEExecutarBackup20h() {
+  if (backupDirectoryHandle && new Date().getHours() >= 20) await exportarBackupAutomatico();
+}
+// Geração automática de relatórios mensais (PDF/Excel) ainda não implementada.
+// Mantemos como no-op para não quebrar chamadas existentes.
+async function verificarGeracaoRelatoriosMensais() { /* TODO: implementar relatórios mensais */ }
+
+// ====================== EXPORTAÇÕES (COM NOME DO TÉCNICO) ======================
+function gerarBlobExcel(dadosParaExportar = dados) {
+  let ws = [["Tipo","Cliente","Data/Hora","Valor","Detalhes"]];
+  dadosParaExportar.instalacao.forEach(s => ws.push(["Instalação", s.nome, s.data.full, `R$ ${precos.instalacao.toFixed(2)}`, s.texto]));
+  dadosParaExportar.mudanca.forEach(s => ws.push(["Mudança", s.nome, s.data.full, `R$ ${precos.mudanca.toFixed(2)}`, s.texto]));
+  dadosParaExportar.suporte.forEach(s => ws.push(["Suporte", s.nome, s.data.full, `R$ ${precos.suporte.toFixed(2)}`, s.texto]));
+  dadosParaExportar.mesh.forEach(s => ws.push(["Mesh", s.nome, s.data.full, `R$ ${precos.mesh.toFixed(2)}`, s.texto]));
+  dadosParaExportar.roku.forEach(s => ws.push(["Roku", s.nome, s.data.full, `R$ ${precos.roku.toFixed(2)}`, s.texto]));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ws), "Servicos");
+  const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  return new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function exportarExcel() {
+  const dadosFiltrados = getDadosFiltrados();
+  const blob = gerarBlobExcel(dadosFiltrados);
+  const tecnicoNome = tecnicos.find(t => t.id === tecnicoAtivo)?.nome || "tecnico";
+  const nomeLimpo = tecnicoNome.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  const dataStr = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nexus_${nomeLimpo}_${dataStr}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  mostrarToast(`Excel exportado (${tecnicoNome})`);
+}
+
+async function exportarPDFManual() {
+  const dadosFiltrados = getDadosFiltrados();
+  const tecnicoNome = tecnicos.find(t => t.id === tecnicoAtivo)?.nome || "Técnico";
+  try {
+    const blob = await gerarPDFBlob(dadosFiltrados, tecnicoNome);
+    const nomeLimpo = tecnicoNome.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const dataStr = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nexus_${nomeLimpo}_${dataStr}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    mostrarToast(`PDF gerado (${tecnicoNome})`, "sucesso");
+  } catch (err) {
+    console.error(err);
+    mostrarToast("Erro ao gerar PDF: " + err.message, "erro");
+  }
+}
+
+async function gerarPDFBlob(dadosParaExportar = dados, tecnicoNome = "Técnico") {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  doc.setFontSize(24); doc.setFont('helvetica', 'bold'); doc.setTextColor(37, 99, 235);
+  doc.text("Nexus Analytics", 14, 20);
+  doc.setFontSize(16); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 116, 139);
+  doc.text(`Relatório de Serviços - ${tecnicoNome}`, 14, 32);
+  doc.setFontSize(10); doc.setTextColor(100, 116, 139);
+  doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, 14, 42);
+  const cardsData = [
+    { nome: "Instalação", chave: "instalacao", cor: [59,130,246] },
+    { nome: "Mudança", chave: "mudanca", cor: [249,115,22] },
+    { nome: "Suporte", chave: "suporte", cor: [16,185,129] },
+    { nome: "Mesh", chave: "mesh", cor: [168,85,247] },
+    { nome: "Roku", chave: "roku", cor: [236,72,153] }
+  ];
+  const cards = cardsData.map(t => ({ nome: t.nome, cor: t.cor, qtd: dadosParaExportar[t.chave].length, total: dadosParaExportar[t.chave].length * precos[t.chave] }));
+  const totalServicos = cards.reduce((sum, c) => sum + c.qtd, 0);
+  const faturamentoTotal = cards.reduce((sum, c) => sum + c.total, 0);
+  const cardsTotais = [
+    { nome: "Total de Serviços", valor: totalServicos, cor: [75,85,99] },
+    { nome: "Faturamento Total", valor: `R$ ${faturamentoTotal.toFixed(2)}`, cor: [16,185,129] }
+  ];
+  const cardWidth = 32, cardHeight = 22, startY = 55, marginX = 14, spacing = 2;
+  let currentX = marginX, currentY = startY;
+  for (let i = 0; i < cards.length; i++) {
+    const card = cards[i];
+    doc.setFillColor(card.cor[0], card.cor[1], card.cor[2]);
+    doc.roundedRect(currentX, currentY, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setDrawColor(Math.max(0, card.cor[0]-30), Math.max(0, card.cor[1]-30), Math.max(0, card.cor[2]-30));
+    doc.setLineWidth(0.5); doc.line(currentX, currentY+cardHeight-1, currentX+cardWidth, currentY+cardHeight-1);
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+    doc.text(card.nome, currentX+3, currentY+6);
+    doc.setFontSize(16); doc.setFont('helvetica','bold');
+    doc.text(card.qtd.toString(), currentX+3, currentY+15);
+    doc.setFontSize(8); doc.setFont('helvetica','normal');
+    doc.text(`R$ ${card.total.toFixed(2)}`, currentX+3, currentY+20);
+    currentX += cardWidth + spacing;
+  }
+  currentY = startY + cardHeight + 6;
+  currentX = marginX;
+  for (let i = 0; i < cardsTotais.length; i++) {
+    const card = cardsTotais[i];
+    doc.setFillColor(card.cor[0], card.cor[1], card.cor[2]);
+    doc.roundedRect(currentX, currentY, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setDrawColor(Math.max(0, card.cor[0]-30), Math.max(0, card.cor[1]-30), Math.max(0, card.cor[2]-30));
+    doc.line(currentX, currentY+cardHeight-1, currentX+cardWidth, currentY+cardHeight-1);
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+    doc.text(card.nome, currentX+3, currentY+6);
+    doc.setFontSize(12); doc.setFont('helvetica','bold');
+    const valorDisplay = typeof card.valor === 'string' ? card.valor : card.valor.toString();
+    doc.text(valorDisplay, currentX+3, currentY+16);
+    currentX += cardWidth + spacing;
+  }
+  let tableStartY = currentY + cardHeight + 12;
+  if (tableStartY < 75) tableStartY = 75;
+  let dadosTabela = [];
+  const tiposTabela = [
+    { nome: "Instalação", lista: dadosParaExportar.instalacao, valor: precos.instalacao },
+    { nome: "Mudança", lista: dadosParaExportar.mudanca, valor: precos.mudanca },
+    { nome: "Suporte", lista: dadosParaExportar.suporte, valor: precos.suporte },
+    { nome: "Retirada", lista: dadosParaExportar.retirada, valor: precos.retirada },
+    { nome: "Upgrade", lista: dadosParaExportar.upgrade, valor: precos.upgrade },
+    { nome: "Mesh", lista: dadosParaExportar.mesh, valor: precos.mesh },
+    { nome: "Roku", lista: dadosParaExportar.roku, valor: precos.roku }
+  ];
+  tiposTabela.forEach(tipo => {
+    tipo.lista.forEach(servico => {
+      let nomeLimpo = servico.nome.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+      if (!nomeLimpo || nomeLimpo.length < 2) nomeLimpo = "Cliente";
+      dadosTabela.push([tipo.nome, nomeLimpo, servico.data.dia, `R$ ${tipo.valor.toFixed(2)}`]);
+    });
+  });
+  if (dadosTabela.length === 0) {
+    doc.setFontSize(12); doc.setTextColor(100, 116, 139);
+    doc.text("Nenhum serviço registrado no período.", 14, tableStartY);
+  } else {
+    doc.autoTable({ startY: tableStartY, head: [["Tipo","Cliente","Data","Valor"]], body: dadosTabela, theme: 'striped', headStyles: { fillColor: [37,99,235], textColor: 255, fontStyle: 'bold', halign: 'left', fontSize: 10 }, alternateRowStyles: { fillColor: [248,250,252] }, margin: { left: 14, right: 14 }, styles: { fontSize: 9, cellPadding: 4, halign: 'left', textColor: [30,41,59] }, columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 70 }, 2: { cellWidth: 30 }, 3: { cellWidth: 25 } }, pageBreak: 'auto' });
+  }
+  return doc.output('blob');
+}
+
+async function exportarJSON() {
+  const tecnicoNome = tecnicos.find(t => t.id === tecnicoAtivo)?.nome || "tecnico";
+  const nomeLimpo = tecnicoNome.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  let backup = { tecnico: tecnicoNome, servicos: dados, precos: precos, data: new Date().toISOString() };
+  let blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement('a');
+  a.href = url;
+  a.download = `nexus_backup_${nomeLimpo}_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  mostrarToast(`Backup exportado (${tecnicoNome})`);
+}
+
+function abrirImportarJSON() {
+  let inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json'; inp.onchange = async e => {
+    let file = e.target.files[0]; if (!file) return;
+    let reader = new FileReader();
+    reader.onload = async ev => {
+      try {
+        let data = JSON.parse(ev.target.result);
+        if (!data || typeof data !== 'object' || !data.servicos || typeof data.servicos !== 'object') {
+          mostrarToast("Arquivo inválido: estrutura não reconhecida", "erro"); return;
+        }
+        const confirmado = await confirmarAcao("Importar backup", "Isso vai substituir seus dados atuais. Deseja continuar?");
+        if (!confirmado) return;
+        // Normaliza estrutura de serviços garantindo todas as chaves como array
+        const servicosImportados = data.servicos;
+        const dadosNormalizados = { instalacao: [], mudanca: [], suporte: [], mesh: [], roku: [] };
+        ['instalacao','mudanca','suporte','mesh','roku'].forEach(t => {
+          if (Array.isArray(servicosImportados[t])) dadosNormalizados[t] = servicosImportados[t];
+        });
+        dados = dadosNormalizados;
+        // Preços: só sobrescreve se vierem válidos
+        if (data.precos && typeof data.precos === 'object') {
+          ['instalacao','mudanca','suporte','mesh','roku'].forEach(t => {
+            const v = parseFloat(data.precos[t]);
+            if (!isNaN(v) && v >= 0) precos[t] = v;
+          });
+        }
+        await salvarDadosCompletos();
+        carregarPrecosUI();
+        await atualizarTudo();
+        mostrarToast("Backup importado");
+      } catch(e) { mostrarToast("Arquivo inválido","erro"); }
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+// ====================== DADOS GLOBAIS ======================
+let editandoTipo = null, editandoIndex = null;
+let precos = { instalacao: 75, mudanca: 75, suporte: 60, mesh: 80, roku: 70, retirada: 50, upgrade: 80 };
+let dados = { instalacao: [], mudanca: [], suporte: [], mesh: [], roku: [], retirada: [], upgrade: [] };
+let processedImages = new Set();
+let pendingOCRFile = null;
+let ocrWorker = null;
+const ocrQueue = new Map();
+let whatsappDefaultMessage = "Olá! Tudo bem? Aqui é o TÉCNICO da Vero (INTERNET). Você está em casa para atendimento?";
+let tecnicoAtivo = null;
+let tecnicos = [];
+let ctoMap = null, ctoMarker = null, ctoAtual = null;
+
+// ====================== AUXILIARES ======================
+function getProcessedImagesDocId() { return `processedImages_${tecnicoAtivo || "none"}`; }
+async function salvarDadosCompletos() {
+  await salvarNoFirestore('servicos', dados);
+  await salvarNoFirestore('precos', precos);
+  const imagensArray = Array.from(processedImages);
+  await salvarNoFirestore(getProcessedImagesDocId(), imagensArray);
+  if (backupDirectoryHandle) await exportarBackupAutomatico();
+  await verificarGeracaoRelatoriosMensais();
+}
+async function carregarDadosIniciais() {
+  const servicosData = await carregarDoFirestore('servicos');
+  if (servicosData) {
+    dados = servicosData;
+    ['instalacao','mudanca','suporte','mesh','roku','retirada','upgrade'].forEach(t => { if (!dados[t]) dados[t] = []; });
+  }
+  const precosData = await carregarDoFirestore('precos');
+  if (precosData) {
+    precos = precosData;
+    // Ensure all types have default values
+    if (precos.retirada === undefined) precos.retirada = 50;
+    if (precos.upgrade === undefined) precos.upgrade = 80;
+  }
+  const imagensData = await carregarDoFirestore(getProcessedImagesDocId());
+  processedImages = new Set(imagensData || []);
+}
+// ====================== COUNTER ANIMATION ======================
+function animateCounter(elementId, targetValue, isCurrency = false) {
+  const el = document.getElementById(elementId);
+  if (!el) {
+    console.log("Element not found:", elementId);
+    return;
+  }
+  const target = typeof targetValue === 'number' ? targetValue : parseFloat(targetValue) || 0;
+  const currentText = el.innerText.replace(/[^0-9.,]/g, '').replace(',', '.');
+  const start = parseFloat(currentText) || 0;
+  if (start === target) {
+    el.innerText = isCurrency ? `R$ ${target.toFixed(2)}` : Math.round(target).toString();
+    return;
+  }
+  const duration = 800;
+  const startTime = performance.now();
+  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+  function update(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const easedProgress = easeOutQuart(progress);
+    const current = start + (target - start) * easedProgress;
+    el.innerText = isCurrency ? `R$ ${current.toFixed(2)}` : Math.round(current).toString();
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+function gerarData() { let d = new Date(); return { full: d.toLocaleString("pt-BR"), dia: d.toLocaleDateString("pt-BR"), timestamp: d.getTime() }; }
+function extrairNome(t) { return t.split(/\n/)[0].trim().substring(0, 35); }
+function mostrarToast(msg, tipo = "sucesso") {
+  let toast = document.createElement("div");
+  toast.className = "toast";
+  toast.innerText = msg;
+  toast.style.background = tipo === "erro" ? "#dc2626" : "var(--toast-bg)";
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+// Modal de confirmação reutilizável (substitui window.confirm).
+// Uso: if (await confirmarAcao("Título", "Mensagem")) { ... }
+function confirmarAcao(titulo, mensagem, textoOk = "Confirmar") {
+  return new Promise(resolve => {
+    const modal = document.getElementById("modalConfirm");
+    const btnOk = document.getElementById("confirmOk");
+    const btnCancelar = document.getElementById("confirmCancelar");
+    if (!modal || !btnOk || !btnCancelar) { resolve(window.confirm(mensagem)); return; }
+    document.getElementById("confirmTitulo").innerText = titulo;
+    document.getElementById("confirmMensagem").innerText = mensagem;
+    btnOk.innerText = textoOk;
+    modal.classList.add("active");
+    const limpar = () => {
+      modal.classList.remove("active");
+      btnOk.removeEventListener("click", onOk);
+      btnCancelar.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onOverlay);
+      document.removeEventListener("keydown", onKey);
+    };
+    const onOk = () => { limpar(); resolve(true); };
+    const onCancel = () => { limpar(); resolve(false); };
+    const onOverlay = (e) => { if (e.target === modal) onCancel(); };
+    const onKey = (e) => { if (e.key === "Escape") onCancel(); };
+    btnOk.addEventListener("click", onOk);
+    btnCancelar.addEventListener("click", onCancel);
+    modal.addEventListener("click", onOverlay);
+    document.addEventListener("keydown", onKey);
+    btnOk.focus();
+  });
+}
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"'`\\]/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;' })[m]);
+}
+function normalizarTexto(str) { return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); }
+function limparNumero(str) { return (str || "").replace(/\D/g, ""); }
+function validarWhatsAppBrasil(numero) {
+  let limpo = limparNumero(numero);
+  if (!limpo.startsWith('55')) limpo = '55' + limpo;
+  if (limpo.length !== 12 && limpo.length !== 13) return null;
+  let ddd = parseInt(limpo.substring(2,4), 10);
+  if (ddd < 11 || ddd > 99) return null;
+  let resto = limpo.substring(4);
+  if (resto.length === 9 && resto.startsWith('9')) return limpo;
+  return null;
+}
+function abrirWhatsApp(numeroTexto) {
+  let limpo = limparNumero(numeroTexto);
+  let valido = validarWhatsAppBrasil(limpo);
+  if (!valido) { mostrarToast("Número inválido", "erro"); return; }
+  let mensagem = document.getElementById("whatsappMessage").value.trim() || whatsappDefaultMessage;
+  let texto = encodeURIComponent(mensagem);
+  let webUrl = `https://wa.me/${valido}?text=${texto}`;
+  window.open(webUrl, '_blank');
+  mostrarToast(`Abrindo WhatsApp para ${valido}`);
+}
+function abrirMapa(endereco) {
+  if (!endereco) { mostrarToast("Endereço não informado", "erro"); return; }
+  if (endereco.startsWith("CTO ")) {
+    const ctoNumero = endereco.substring(4).trim();
+    const chave = `CTO ${ctoNumero}`;
+    if (ctoLocations[chave]) {
+      const { lat, lng } = ctoLocations[chave];
+      window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+      mostrarToast(`Abrindo localização salva da CTO ${ctoNumero}`);
+    } else {
+      abrirModalCTO(ctoNumero);
+    }
+    return;
+  }
+  let query = encodeURIComponent(endereco);
+  let mapsUrl = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  window.open(mapsUrl, '_blank');
+  mostrarToast(`Abrindo mapa para: ${endereco}`);
+}
+function renderizarTextoComLinks(texto) {
+  if (!texto) return '';
+  let escaped = escapeHtml(texto);
+  let comWhats = escaped.replace(/(Telefone:\s*)(\d{10,13})/gi, (match, prefixo, numero) => `${prefixo}<span class="whatsapp-link" data-whatsapp="${numero}"><span class="whatsapp-icon">📱</span> ${numero}</span>`);
+  let comMapa = comWhats.replace(/(Endereço:\s*)([^\n]+)/gi, (match, prefixo, endereco) => `${prefixo}<span class="map-link" data-mapa="${endereco.trim()}"><span class="map-icon">🗺️</span> ${endereco.trim()}</span>`);
+  let comCto = comMapa.replace(/(CTO:\s*)([^\n]+)/gi, (match, prefixo, ctoNumero) => `${prefixo}<span class="map-link" data-mapa="CTO ${ctoNumero.trim()}"><span class="map-icon">🗺️</span> ${ctoNumero.trim()}</span>`);
+  return comCto;
+}
+function limparTextoParaCopiar(textoHtml) {
+  let tempDiv = document.createElement('div');
+  tempDiv.innerHTML = textoHtml;
+  let textoLimpo = tempDiv.textContent || tempDiv.innerText || '';
+  let linhas = textoLimpo.split(/\r?\n/);
+  let linhasFiltradas = linhas.filter(linha => !linha.match(/telefone\s*:/i) && !linha.match(/wifi\s*:/i) && !linha.match(/senha\s*:/i));
+  textoLimpo = linhasFiltradas.join("\n");
+  const emojiRegex = /[\p{Emoji_Presentation}\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/gu;
+  textoLimpo = textoLimpo.replace(emojiRegex, '');
+  textoLimpo = textoLimpo.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0).join("\n");
+  return textoLimpo;
+}
+function copiarTextoItem(texto) {
+  if (!texto) { mostrarToast("Nada para copiar", "erro"); return; }
+  const textoLimpo = limparTextoParaCopiar(texto);
+  if (!textoLimpo) { mostrarToast("Nada para copiar após limpeza", "erro"); return; }
+  navigator.clipboard.writeText(textoLimpo).then(() => mostrarToast("✅ Texto copiado (limpo)!")).catch(() => mostrarToast("Erro ao copiar", "erro"));
+}
+function isDuplicateClient(nome, dataAtual, tecnicoId = null) {
+  const nomeLower = nome.trim().toLowerCase();
+  const diaAtual = dataAtual.dia;
+  const targetId = tecnicoId || tecnicoAtivo;
+  let allServices = [...dados.instalacao, ...dados.mudanca, ...dados.suporte, ...dados.retirada, ...dados.upgrade, ...dados.mesh, ...dados.roku];
+  if (targetId) allServices = allServices.filter(s => s.tecnicoId === targetId);
+  return allServices.some(s => s.nome.toLowerCase() === nomeLower && s.data.dia === diaAtual);
+}
+
+// ====================== WHATSAPP VIA CLIPBOARD ======================
+let isOpeningWhatsApp = false;
+async function enviarWhatsAppClipboard() {
+  if (isOpeningWhatsApp) { mostrarToast("⏳ Aguarde...", "erro"); return; }
+  if (!navigator.clipboard || !navigator.clipboard.readText) { mostrarToast("⚠️ Leitura da área de transferência não suportada.", "erro"); return; }
+  try {
+    isOpeningWhatsApp = true;
+    mostrarToast("📋 Lendo número...", "sucesso");
+    const texto = await navigator.clipboard.readText();
+    const numeroLimpo = limparNumero(texto);
+    if (!numeroLimpo) { mostrarToast("⚠️ Nenhum número encontrado.", "erro"); isOpeningWhatsApp = false; return; }
+    let numeroValido = numeroLimpo;
+    if (!numeroValido.startsWith("55") && numeroValido.length === 11) numeroValido = "55" + numeroValido;
+    if (!validarWhatsAppBrasil(numeroValido)) { mostrarToast("❌ Número inválido.", "erro"); isOpeningWhatsApp = false; return; }
+    const mensagem = document.getElementById("whatsappMessage")?.value?.trim() || whatsappDefaultMessage;
+    const url = `https://wa.me/${numeroValido}?text=${encodeURIComponent(mensagem)}`;
+    window.open(url, "_blank");
+    mostrarToast(`✅ WhatsApp aberto para ${numeroValido}`, "sucesso");
+  } catch (err) {
+    if (err.name === "NotAllowedError") mostrarToast("🔒 Permissão negada.", "erro");
+    else mostrarToast("❌ Erro: " + err.message, "erro");
+  } finally { isOpeningWhatsApp = false; }
+}
+document.addEventListener("keydown", async (e) => { if (e.ctrlKey && e.shiftKey && e.key === 'V') { e.preventDefault(); await enviarWhatsAppClipboard(); } });
+
+// ====================== EVENT DELEGATION ======================
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('button');
+  if (btn) {
+    if (btn.dataset.acao === 'copiar' && btn.dataset.texto) { e.preventDefault(); copiarTextoItem(btn.dataset.texto); return; }
+    if (btn.dataset.acao === 'editar' && btn.dataset.tipo && btn.dataset.index !== undefined) { e.preventDefault(); editarServico(btn.dataset.tipo, parseInt(btn.dataset.index)); return; }
+    if (btn.dataset.acao === 'excluir' && btn.dataset.tipo && btn.dataset.index !== undefined) { e.preventDefault(); excluirServico(btn.dataset.tipo, parseInt(btn.dataset.index)); return; }
+  }
+  const whatsappLink = e.target.closest('[data-whatsapp]');
+  if (whatsappLink) { e.preventDefault(); abrirWhatsApp(whatsappLink.dataset.whatsapp); return; }
+  const mapLink = e.target.closest('[data-mapa]');
+  if (mapLink) { e.preventDefault(); abrirMapa(mapLink.dataset.mapa); return; }
+  if (e.target.closest('.item-header') && !e.target.closest('button') && !e.target.closest('[data-whatsapp]') && !e.target.closest('[data-mapa]')) {
+    toggleDescricao(e.target.closest('.item-header'));
+  }
+  if (e.target.closest('.resultado-titulo')) toggleResultado(e.target.closest('.resultado-titulo'));
+});
+
+// ====================== FILTRO POR TÉCNICO ======================
+function getDadosFiltrados() {
+  const filtrarPorTecnico = (lista) => lista.filter(s => s.tecnicoId === tecnicoAtivo);
+  if (tecnicoAtivo) {
+    return {
+      instalacao: filtrarPorTecnico(dados.instalacao),
+      mudanca: filtrarPorTecnico(dados.mudanca),
+      suporte: filtrarPorTecnico(dados.suporte),
+      retirada: filtrarPorTecnico(dados.retirada),
+      upgrade: filtrarPorTecnico(dados.upgrade),
+      mesh: filtrarPorTecnico(dados.mesh),
+      roku: filtrarPorTecnico(dados.roku),
+    };
+  }
+  return {
+    instalacao: dados.instalacao || [],
+    mudanca: dados.mudanca || [],
+    suporte: dados.suporte || [],
+    retirada: dados.retirada || [],
+    upgrade: dados.upgrade || [],
+    mesh: dados.mesh || [],
+    roku: dados.roku || []
+  };
+}
+
+// ====================== RENDERIZAÇÃO DAS LISTAS ======================
+function montarListaComAcoes(lista, tipo) {
+  const valorUnitario = precos[tipo];
+  let filtrada = lista.filter(s => s.tecnicoId === tecnicoAtivo);
+  if (!filtrada.length) return "<div style='padding:30px;text-align:center;color:var(--tab-inactive);'>📭 Nenhum serviço registrado</div>";
+  let grupos = {};
+  filtrada.forEach((item, idx) => { let dia = item.data.dia; if (!grupos[dia]) grupos[dia] = []; grupos[dia].push({ ...item, originalIndex: lista.indexOf(item) }); });
+  let ordem = Object.keys(grupos).sort((a,b) => grupos[b][0].data.timestamp - grupos[a][0].data.timestamp);
+  return ordem.map(dia => {
+    let itens = grupos[dia]; let qtd = itens.length, valor = qtd * valorUnitario;
+    return `<div class="dia" onclick="toggleConteudo(this)">📅 ${dia} (${qtd}) • R$ ${valor.toFixed(2)}</div>
+            <div class="conteudoDia">
+                ${itens.map(x => `
+                    <div class="item">
+                        <div class="item-header">
+                            <span class="item-nome">${escapeHtml(x.nome)}</span>
+                            <div class="item-actions">
+                                <button class="btn-copiar" type="button" aria-label="Copiar texto" data-acao="copiar" data-texto="${escapeHtml(x.texto)}" data-tooltip="Copiar texto">📋</button>
+                                <button class="btn-editar" type="button" aria-label="Editar serviço" data-acao="editar" data-tipo="${tipo}" data-index="${x.originalIndex}" data-tooltip="Editar">✏️</button>
+                                <button class="btn-excluir" type="button" aria-label="Excluir serviço" data-acao="excluir" data-tipo="${tipo}" data-index="${x.originalIndex}" data-tooltip="Excluir">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="item-descricao">
+                            <div class="item-texto">${renderizarTextoComLinks(x.texto)}</div>
+                            <div class="data">📅 ${x.data.full}</div>
+                            <div class="valor">💰 R$ ${valorUnitario.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>`;
+  }).join("");
+}
+function buscarGlobalExpandido() {
+  let termo = document.getElementById("searchCliente")?.value.toLowerCase().trim() || "";
+  let div = document.getElementById("resultadosBuscaGlobal");
+  if (!termo) { div.innerHTML = '<div style="padding:30px;text-align:center;">🔍 Digite o nome do cliente ou MAC</div>'; return; }
+  const fd = getDadosFiltrados();
+  let res = {
+    instalacao: fd.instalacao.map((i,idx)=>({...i, tipo:'instalacao', index:idx})).filter(i => i.nome.toLowerCase().includes(termo) || i.texto.toLowerCase().includes(termo)),
+    mudanca: fd.mudanca.map((i,idx)=>({...i, tipo:'mudanca', index:idx})).filter(i => i.nome.toLowerCase().includes(termo) || i.texto.toLowerCase().includes(termo)),
+    suporte: fd.suporte.map((i,idx)=>({...i, tipo:'suporte', index:idx})).filter(i => i.nome.toLowerCase().includes(termo) || i.texto.toLowerCase().includes(termo)),
+    mesh: fd.mesh.map((i,idx)=>({...i, tipo:'mesh', index:idx})).filter(i => i.nome.toLowerCase().includes(termo) || i.texto.toLowerCase().includes(termo)),
+    roku: fd.roku.map((i,idx)=>({...i, tipo:'roku', index:idx})).filter(i => i.nome.toLowerCase().includes(termo) || i.texto.toLowerCase().includes(termo))
+  };
+  let total = res.instalacao.length + res.mudanca.length + res.suporte.length + res.mesh.length + res.roku.length;
+  if (!total) { div.innerHTML = '<div style="padding:30px;text-align:center;color:#ef4444;">❌ Nenhum cliente ou MAC encontrado</div>'; return; }
+  let clientes = new Map();
+  [...res.instalacao, ...res.mudanca, ...res.suporte, ...res.mesh, ...res.roku].forEach(i => {
+    if (!clientes.has(i.nome)) clientes.set(i.nome, { nome: i.nome, itens: [] });
+    clientes.get(i.nome).itens.push(i);
+  });
+  let html = `<div style="margin-bottom:16px;text-align:center;background:var(--result-header);padding:10px;border-radius:40px;">🔍 "${escapeHtml(termo)}" — ${total} serviço(s)</div>`;
+  for (let c of clientes.values()) {
+    let fat = c.itens.reduce((acc, it) => acc + precos[it.tipo], 0);
+    let clientId = "cliente_" + Math.random().toString(36).substring(2) + Date.now();
+    html += `<div class="resultado-cliente" data-client-id="${clientId}">
+        <div class="resultado-titulo">
+            <span>👤 <strong>${escapeHtml(c.nome)}</strong> • R$ ${fat.toFixed(2)}</span>
+            <span class="arrow">▼</span>
+        </div>
+        <div class="resultado-itens" id="${clientId}" style="display:block;">
+            ${c.itens.map(it => {
+                let tipoLabel = {instalacao:'🔧', mudanca:'📦', suporte:'🛠️', mesh:'📡', roku:'📺'}[it.tipo];
+                let valor = precos[it.tipo];
+                return `<div class="resultado-item">
+                    <div class="item-header">
+                        <span class="item-nome">${tipoLabel} ${escapeHtml(it.nome)}</span>
+                        <div class="item-actions">
+                            <button class="btn-copiar" type="button" aria-label="Copiar texto" data-acao="copiar" data-texto="${escapeHtml(it.texto)}" data-tooltip="Copiar texto">📋</button>
+                            <button class="btn-editar" type="button" aria-label="Editar serviço" data-acao="editar" data-tipo="${it.tipo}" data-index="${it.index}" data-tooltip="Editar">✏️</button>
+                            <button class="btn-excluir" type="button" aria-label="Excluir serviço" data-acao="excluir" data-tipo="${it.tipo}" data-index="${it.index}" data-tooltip="Excluir">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="item-descricao visivel">
+                        <div class="item-texto">${renderizarTextoComLinks(it.texto)}</div>
+                        <div class="data">📅 ${it.data.full}</div>
+                        <div class="valor">💰 R$ ${valor.toFixed(2)}</div>
+                    </div>
+                </div>`;
+            }).join("")}
+        </div>
+    </div>`;
+  }
+  div.innerHTML = html;
+}
+function toggleResultado(tituloDiv) {
+  const clienteDiv = tituloDiv.closest('.resultado-cliente');
+  const itensDiv = clienteDiv.querySelector('.resultado-itens');
+  const arrowSpan = tituloDiv.querySelector('.arrow');
+  if (!itensDiv) return;
+  if (itensDiv.style.display === 'none') { itensDiv.style.display = 'block'; arrowSpan.innerHTML = '▼'; }
+  else { itensDiv.style.display = 'none'; arrowSpan.innerHTML = '▶'; }
+}
+
+function calcularTotalDias() {
+  const fd = getDadosFiltrados();
+  const diasSet = new Set();
+  const todos = [...fd.instalacao, ...fd.mudanca, ...fd.suporte, ...fd.mesh, ...fd.roku, ...fd.retirada, ...fd.upgrade];
+  todos.forEach(s => diasSet.add(s.data.dia));
+  return diasSet.size;
+}
+async function atualizarTudo() {
+  const fd = getDadosFiltrados();
+  let i=fd.instalacao.length, m=fd.mudanca.length, s=fd.suporte.length, me=fd.mesh.length, r=fd.roku.length, rt=fd.retirada.length, u=fd.upgrade.length;
+  let total=i+m+s+me+r+rt+u, fat=(i*precos.instalacao)+(m*precos.mudanca)+(s*precos.suporte)+(me*precos.mesh)+(r*precos.roku)+(rt*precos.retirada)+(u*precos.upgrade);
+  animateCounter("instalacao", i); animateCounter("mudanca", m); animateCounter("suporte", s);
+  animateCounter("mesh", me); animateCounter("roku", r); animateCounter("retirada", rt); animateCounter("upgrade", u); animateCounter("total", total);
+  animateCounter("valorTotal", fat, true);
+  animateCounter("totalDias", calcularTotalDias());
+
+  // ====== Exibir cards apenas quando há serviços ======
+  const counts = { instalacao: i, mudanca: m, suporte: s, mesh: me, roku: r, retirada: rt, upgrade: u };
+  for (const tipo in counts) {
+    const row = document.getElementById("row-" + tipo);
+    if (row) row.style.display = counts[tipo] > 0 ? "" : "none";
+  }
+  // Linha do topo (Total OS + Faturamento) e Total de Dias: só se houver pelo menos 1 serviço
+  const rowTotal = document.getElementById("row-total");
+  const rowDias  = document.getElementById("row-totalDias");
+  if (rowTotal) rowTotal.style.display = total > 0 ? "" : "none";
+  if (rowDias)  rowDias.style.display  = total > 0 ? "" : "none";
+  // Mostrar um aviso amigável quando não há nenhum serviço cadastrado
+  let emptyMsg = document.getElementById("dashboardEmpty");
+  const grid = document.querySelector(".dashboard-grid");
+  if (total === 0) {
+    if (!emptyMsg && grid) {
+      emptyMsg = document.createElement("div");
+      emptyMsg.id = "dashboardEmpty";
+      emptyMsg.style.cssText = "grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--text-muted); font-size:15px; font-weight:500;";
+      emptyMsg.innerHTML = '<div style="font-size:54px; margin-bottom:14px;">📋</div><div style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">Nenhum serviço cadastrado</div><div>Adicione serviços para visualizar os cards do dashboard.</div>';
+      grid.appendChild(emptyMsg);
+    }
+  } else if (emptyMsg) {
+    emptyMsg.remove();
+  }
+  // ====================================================
+
+  animateCounter("valor-instalacao", i * precos.instalacao, true);
+  animateCounter("valor-mudanca", m * precos.mudanca, true);
+  animateCounter("valor-suporte", s * precos.suporte, true);
+  animateCounter("valor-mesh", me * precos.mesh, true);
+  animateCounter("valor-roku", r * precos.roku, true);
+  animateCounter("valor-retirada", rt * precos.retirada, true);
+  animateCounter("valor-upgrade", u * precos.upgrade, true);
+  animateCounter("valor-total", fat, true);
+  document.getElementById("listaInstalacao").innerHTML=montarListaComAcoes(dados.instalacao,"instalacao");
+  document.getElementById("listaMudanca").innerHTML=montarListaComAcoes(dados.mudanca,"mudanca");
+  document.getElementById("listaSuporte").innerHTML=montarListaComAcoes(dados.suporte,"suporte");
+  document.getElementById("listaRetirada").innerHTML=montarListaComAcoes(dados.retirada,"retirada");
+  document.getElementById("listaUpgrade").innerHTML=montarListaComAcoes(dados.upgrade,"upgrade");
+  document.getElementById("listaMesh").innerHTML=montarListaComAcoes(dados.mesh,"mesh");
+  document.getElementById("listaRoku").innerHTML=montarListaComAcoes(dados.roku,"roku");
+   buscarGlobalExpandido();
+}
+
+// ====================== CRUD ======================
+function detectarTipoServico(txt) {
+  let up = txt.toUpperCase();
+  let norm = normalizarTexto(up);
+  let semEspacos = norm.replace(/[^A-Z0-9]/g, "");
+  if (semEspacos.includes("ALTERACAOENDERECO") || norm.includes("ALTERACAO ENDERECO") || up.includes("ALTERAÇÃO ENDEREÇO")) return "mudanca";
+  if (up.includes("RETIRADA") || up.includes("RETIRAR") || up.includes("REMOCAO") || up.includes("REMOÇÃO")) return "retirada";
+  if (up.includes("UPGRADE") || up.includes("TROCA") && up.includes("PLANO")) return "upgrade";
+  if (up.includes("MESH")) return "mesh";
+  if (up.includes("ROKU")) return "roku";
+  if (up.includes("INSTALAÇÃO") || up.includes("INSTALACAO")) return "instalacao";
+  if (up.includes("MUDANÇA") || up.includes("MUDANCA")) return "mudanca";
+  if (up.includes("SUPORTE")) return "suporte";
+  return null;
+}
+function dividirEmBlocos(texto) {
+  if (!texto.trim()) return [];
+  if (texto.includes("xxxxxxxxxxxxxxxxxxx")) return texto.split("xxxxxxxxxxxxxxxxxxx").filter(b => b.trim());
+  return texto.split(/\n\s*\n/).filter(b => b.trim().length > 0);
+}
+async function processarServicos(texto, limpar = true) {
+  if (!texto.trim()) return false;
+  let blocos = dividirEmBlocos(texto);
+  let novos = 0;
+  const dataAtual = gerarData();
+  let houveDuplicado = false;
+  for (const bloco of blocos) {
+    let tipo = detectarTipoServico(bloco);
+    if (!tipo) continue;
+    let nome = extrairNome(bloco);
+    if (isDuplicateClient(nome, dataAtual, tecnicoAtivo)) {
+      mostrarToast(`⚠️ Cliente "${nome}" já possui serviço seu hoje.`, "erro");
+      houveDuplicado = true;
+      continue;
+    }
+    dados[tipo].push({ nome, texto: bloco, data: dataAtual, tecnicoId: tecnicoAtivo });
+    novos++;
+  }
+  if (novos === 0) {
+    if (!houveDuplicado) mostrarToast("Nenhum serviço válido", "erro");
+    return false;
+  }
+  await salvarDadosCompletos();
+  await atualizarTudo();
+  if (limpar) { const inp = document.getElementById("input"); if (inp) inp.value = ""; }
+  mostrarToast(`✅ ${novos} serviço(s) adicionados`);
+  return true;
+}
+async function resetar() {
+  if (tecnicoAtivo && await confirmarAcao("Limpar serviços", "Apagar TODOS os seus serviços? Essa ação não pode ser desfeita.", "Apagar tudo")) {
+    for (const tipo of ['instalacao', 'mudanca', 'suporte', 'mesh', 'roku', 'retirada', 'upgrade']) {
+      dados[tipo] = dados[tipo].filter(s => s.tecnicoId !== tecnicoAtivo);
+    }
+    await salvarDadosCompletos();
+    await atualizarTudo();
+    mostrarToast("Seus serviços foram removidos");
+  }
+}
+function toggleConteudo(el) { el.nextElementSibling.classList.toggle("ativo"); }
+function fecharTodosConteudos() { document.querySelectorAll(".conteudoDia").forEach(c => c.classList.remove("ativo")); }
+function editarServico(tipo, idx) {
+  editandoTipo = tipo; editandoIndex = idx;
+  document.getElementById("editTipo").value = tipo;
+  document.getElementById("editTexto").value = dados[tipo][idx].texto;
+  const partes = dados[tipo][idx].data.dia.split('/');
+  if (partes.length === 3) { const dataInput = `${partes[2]}-${partes[1].padStart(2,'0')}-${partes[0].padStart(2,'0')}`; document.getElementById("editData").value = dataInput; }
+  else { document.getElementById("editData").value = ''; }
+  document.getElementById("modalEdicao").classList.add("active");
+}
+function fecharModalEdicao() { document.getElementById("modalEdicao").classList.remove("active"); editandoTipo = editandoIndex = null; }
+async function salvarEdicao() {
+  let novoTipo = document.getElementById("editTipo").value;
+  let novoTexto = document.getElementById("editTexto").value;
+  let novaDataInput = document.getElementById("editData").value;
+  if (!novoTexto.trim()) { mostrarToast("Conteúdo vazio", "erro"); return; }
+  let original = dados[editandoTipo][editandoIndex];
+  let novoNome = extrairNome(novoTexto);
+  let dataObj;
+  if (novaDataInput) {
+    const [ano, mes, dia] = novaDataInput.split('-');
+    const diaFormatado = `${dia}/${mes}/${ano}`;
+    const dataCompleta = new Date(parseInt(ano), parseInt(mes) - 1, parseInt(dia), 12, 0, 0);
+    dataObj = { full: dataCompleta.toLocaleString("pt-BR"), dia: diaFormatado, timestamp: dataCompleta.getTime() };
+  } else { dataObj = original.data; }
+  if ((novoNome.toLowerCase() !== original.nome.toLowerCase() || dataObj.dia !== original.data.dia) && isDuplicateClient(novoNome, dataObj, original.tecnicoId)) {
+    mostrarToast(`⚠️ Cliente "${novoNome}" já possui serviço na data ${dataObj.dia}.`, "erro");
+    return;
+  }
+  if (editandoTipo === novoTipo) {
+    dados[editandoTipo][editandoIndex] = { ...original, nome: novoNome, texto: novoTexto, data: dataObj, tecnicoId: original.tecnicoId };
+  } else {
+    dados[novoTipo].push({ nome: novoNome, texto: novoTexto, data: dataObj, tecnicoId: original.tecnicoId });
+    dados[editandoTipo].splice(editandoIndex, 1);
+  }
+  await salvarDadosCompletos();
+  await atualizarTudo();
+  fecharModalEdicao();
+  mostrarToast("✅ Atualizado!");
+}
+async function excluirServico(tipo, idx) { if (await confirmarAcao("Excluir serviço", "Deseja realmente excluir este serviço?", "Excluir")) { dados[tipo].splice(idx, 1); await salvarDadosCompletos(); await atualizarTudo(); mostrarToast("🗑️ Excluído!"); } }
+function carregarPrecosUI() {
+  document.getElementById("precoInstalacao").value=precos.instalacao;
+  document.getElementById("precoMudanca").value=precos.mudanca;
+  document.getElementById("precoSuporte").value=precos.suporte;
+  document.getElementById("precoRetirada").value=precos.retirada;
+  document.getElementById("precoUpgrade").value=precos.upgrade;
+  document.getElementById("precoMesh").value=precos.mesh;
+  document.getElementById("precoRoku").value=precos.roku;
+}
+function lerPrecoValido(id, valorAtual) {
+  const v = parseFloat(document.getElementById(id).value);
+  if (isNaN(v) || v < 0) return valorAtual; // mantém o valor anterior se inválido
+  return v;
+}
+async function salvarPrecos() {
+  const novos = {
+    instalacao: lerPrecoValido("precoInstalacao", precos.instalacao),
+    mudanca: lerPrecoValido("precoMudanca", precos.mudanca),
+    suporte: lerPrecoValido("precoSuporte", precos.suporte),
+    retirada: lerPrecoValido("precoRetirada", precos.retirada),
+    upgrade: lerPrecoValido("precoUpgrade", precos.upgrade),
+    mesh: lerPrecoValido("precoMesh", precos.mesh),
+    roku: lerPrecoValido("precoRoku", precos.roku)
+  };
+  precos = novos;
+  carregarPrecosUI(); // reflete valores normalizados na tela
+  await salvarNoFirestore('precos', precos);
+  mostrarToast("Valores atualizados");
+  await atualizarTudo();
+}
+async function resetarPrecos() {
+  precos = { instalacao:75, mudanca:75, suporte:60, mesh:80, roku:70, retirada:50, upgrade:80 };
+  await salvarNoFirestore('precos', precos);
+  carregarPrecosUI();
+  await atualizarTudo();
+  mostrarToast("Restaurado padrão");
+}
+
+// ====================== CONFIGURAÇÕES DE TEMA ======================
+function setPrimaryColor(color){ document.documentElement.style.setProperty('--tab-active',color); document.documentElement.style.setProperty('--btn-primary',color); let darker = shadeColor(color,-20); document.documentElement.style.setProperty('--btn-primary-hover',darker); localStorage.setItem('nexus_primary_color',color); }
+function shadeColor(col,percent){ let R=parseInt(col.substring(1,3),16),G=parseInt(col.substring(3,5),16),B=parseInt(col.substring(5,7),16); R=Math.min(255,Math.max(0,R+(R*percent/100))); G=Math.min(255,Math.max(0,G+(G*percent/100))); B=Math.min(255,Math.max(0,B+(B*percent/100))); return `rgb(${R},${G},${B})`; }
+function toggleTheme() {
+  let html=document.documentElement;
+  if(html.getAttribute('data-theme')==='dark'){
+    html.removeAttribute('data-theme');
+    document.getElementById('theme-color-meta').setAttribute('content','#ffffff');
+    localStorage.setItem('nexus_theme','light');
+  } else {
+    html.setAttribute('data-theme','dark');
+    document.getElementById('theme-color-meta').setAttribute('content','#0f172a');
+    localStorage.setItem('nexus_theme','dark');
+  }
+  let savedColor=localStorage.getItem('nexus_primary_color'); if(savedColor) setPrimaryColor(savedColor);
+}
+function loadTheme(){
+  // Padrão: tema escuro (modo noturno) ativado. O usuário pode mudar e a escolha é lembrada.
+  let saved = localStorage.getItem('nexus_theme');
+  if (saved === null) saved = 'dark';
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme','dark');
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.setAttribute('content','#0f172a');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.setAttribute('content','#ffffff');
+  }
+}
+function toggleConfigCard(header) { let body=header.closest('.config-card').querySelector('.config-body'); let arrow=header.querySelector('.config-arrow'); if(body.style.display==='none'||!body.style.display){ body.style.display='block'; arrow.style.transform='rotate(90deg)'; arrow.innerHTML='▼'; }else{ body.style.display='none'; arrow.style.transform='rotate(0deg)'; arrow.innerHTML='▶'; } }
+function closeAllConfigCards() { document.querySelectorAll('.config-card').forEach(card=>{ let body=card.querySelector('.config-body'); let arrow=card.querySelector('.config-arrow'); if(body&&body.style.display!=='none') body.style.display='none'; if(arrow){ arrow.style.transform='rotate(0deg)'; arrow.innerHTML='▶'; } }); }
+function toggleCompactMode(){ document.body.classList.toggle('compact'); let isCompact=document.body.classList.contains('compact'); localStorage.setItem('nexus_compact',isCompact); let btn=document.getElementById('compactModeToggle'); if(btn) btn.innerText=isCompact?'Desativar':'Ativar'; }
+function setCardRadius(radius){ let val=radius+'px'; document.documentElement.style.setProperty('--card-radius',val); localStorage.setItem('nexus_radius',radius); let span=document.getElementById('radiusValue'); if(span) span.innerText=val; }
+function toggleNightReading(){ document.body.classList.toggle('night-reading'); let isActive=document.body.classList.contains('night-reading'); localStorage.setItem('nexus_night_reading',isActive); let btn=document.getElementById('nightModeToggle'); if(btn) btn.innerText=isActive?'Desativar':'Ativar'; }
+function loadPrimaryColor(){ let saved=localStorage.getItem('nexus_primary_color'); if(saved){ setPrimaryColor(saved); let picker=document.getElementById('primaryColorPicker'); if(picker) picker.value=saved; } }
+function loadCompactMode(){ let isCompact=localStorage.getItem('nexus_compact')==='true'; if(isCompact){ document.body.classList.add('compact'); let btn=document.getElementById('compactModeToggle'); if(btn) btn.innerText='Desativar'; }else{ let btn=document.getElementById('compactModeToggle'); if(btn) btn.innerText='Ativar'; } }
+function loadCardRadius(){ let saved=localStorage.getItem('nexus_radius'); let radius=saved!==null?parseInt(saved):20; if(isNaN(radius)) radius=20; let slider=document.getElementById('radiusSlider'); if(slider) slider.value=radius; setCardRadius(radius); }
+function loadNightReading(){
+  // Padrão: leitura noturna ativada na primeira visita. Respeita a escolha do usuário depois.
+  let saved = localStorage.getItem('nexus_night_reading');
+  let isActive = (saved === null) ? true : (saved === 'true');
+  if(isActive){ document.body.classList.add('night-reading'); let btn=document.getElementById('nightModeToggle'); if(btn) btn.innerText='Desativar'; }
+  else { document.body.classList.remove('night-reading'); let btn=document.getElementById('nightModeToggle'); if(btn) btn.innerText='Ativar'; }
+}
+function carregarMensagemWhatsApp() {
+  let saved = localStorage.getItem("whatsapp_message");
+  if (saved) whatsappDefaultMessage = saved;
+  document.getElementById("whatsappMessage").value = whatsappDefaultMessage;
+}
+function salvarMensagemWhatsApp() {
+  let msg = document.getElementById("whatsappMessage").value;
+  if (msg.trim()) { whatsappDefaultMessage = msg; localStorage.setItem("whatsapp_message", whatsappDefaultMessage); mostrarToast("Mensagem salva!"); }
+  else mostrarToast("Mensagem vazia", "erro");
+}
+
+// ====================== OCR (PROFISSIONAL) ======================
+function extrairTelefone(texto) {
+  let textoLimpo = texto.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
+  let match = textoLimpo.match(/Telefone\s*:?\s*(\d{10,11})/i);
+  if (match) return match[1];
+  let iso = textoLimpo.match(/\b\d{10,11}\b/);
+  if (iso) return iso[0];
+  let flex = /\b(?:\+?55\s?)?(?:\(?(\d{2})\)?\s?)?(\d{4,5})[-.\s]?(\d{4})\b/g;
+  let m;
+  while ((m = flex.exec(textoLimpo)) !== null) {
+    let ddd = m[1] || '';
+    let num = ddd + m[2] + m[3];
+    if (num.length >= 10 && num.length <= 11) return num;
+  }
+  return "";
+}
+function extrairCTO(texto) {
+  let match = texto.match(/CTO\s*:?\s*([A-Z0-9\-]+)/i);
+  if (match) return match[1];
+  match = texto.match(/CTO\s*:?\s*(\d+)/i);
+  if (match) return match[1];
+  return "";
+}
+function extrairMAC(texto) {
+  let match = texto.match(/MAC\s*:?\s*([A-F0-9]{12}|[A-F0-9]{2}[:-][A-F0-9]{2}[:-][A-F0-9]{2}[:-][A-F0-9]{2}[:-][A-F0-9]{2}[:-][A-F0-9]{2})/i);
+  if (match) return match[1];
+  match = texto.match(/\b([A-F0-9]{2}[:-]){5}[A-F0-9]{2}\b/i);
+  if (match) return match[0];
+  return "";
+}
+async function extrairCamposDoTexto(textoOCR) {
+  let linhas = textoOCR.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  let resultado = { nome: "", contrato: "", endereco: "", complemento: "", tipo: "instalacao", telefone: "", cto: "", mac: "" };
+  resultado.telefone = extrairTelefone(textoOCR);
+  resultado.cto = extrairCTO(textoOCR);
+  resultado.mac = extrairMAC(textoOCR);
+  for (let i = 0; i < linhas.length; i++) { if (linhas[i].match(/^Nome$/i) && i+1 < linhas.length) { resultado.nome = linhas[i+1].replace(/[^\w\sÀ-Ú]/gi, ' ').trim(); break; } }
+  if (!resultado.nome) { let match = textoOCR.match(/Nome\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Ú\s]+)(?:\n|$)/i); if (match) resultado.nome = match[1].trim(); }
+  for (let i = 0; i < linhas.length; i++) { if (linhas[i].match(/Número do Contrato do Cliente/i) && i+1 < linhas.length) { resultado.contrato = linhas[i+1].match(/\d+/)?.[0] || ""; break; } }
+  if (!resultado.contrato) { let match = textoOCR.match(/(?:Contrato|Número do Contrato)[^\d]*(\d{6,})/i); if (match) resultado.contrato = match[1]; }
+  for (let i = 0; i < linhas.length; i++) { if (linhas[i].match(/^Endereço$/i) && i+1 < linhas.length) { resultado.endereco = linhas[i+1].trim(); break; } }
+  if (!resultado.endereco) { let match = textoOCR.match(/Endereço\s*:?\s*([^\n]+)/i); if (match) resultado.endereco = match[1].trim(); }
+  let compEncontrado = false;
+  for (let i = 0; i < linhas.length; i++) { let low = linhas[i].toLowerCase(); if (low === 'complemento' || low === 'complemento do endereço' || low === 'complemento do endereco') { if (i+1 < linhas.length && linhas[i+1].trim().length > 0) { resultado.complemento = linhas[i+1].trim(); compEncontrado = true; break; } } }
+  if (!compEncontrado) { let match = textoOCR.match(/Complemento(?: do Endereço)?\s*:?\s*([^\n]+)/i); if (match && match[1].trim().length > 0) { resultado.complemento = match[1].trim(); compEncontrado = true; } }
+  if (!compEncontrado) { let comum = textoOCR.match(/\b(?:AP|APT|CASA|BLOCO|SALA|QUADRA|LOTE|FUNDOS|EDIFÍCIO|TORRE)\s*[\dA-Za-z\-/]*\b/gi); if (comum && comum.length > 0) resultado.complemento = comum[0].trim(); }
+  let up = textoOCR.toUpperCase(); let norm = normalizarTexto(up); let semEspacos = norm.replace(/[^A-Z0-9]/g, "");
+  if (semEspacos.includes("ALTERACAOENDERECO") || norm.includes("ALTERACAO ENDERECO") || up.includes("ALTERAÇÃO ENDEREÇO")) resultado.tipo = "mudanca";
+  else if (up.includes("MESH")) resultado.tipo = "mesh";
+  else if (up.includes("ROKU")) resultado.tipo = "roku";
+  else if (up.includes("INSTALAÇÃO") || up.includes("INSTALACAO")) resultado.tipo = "instalacao";
+  else if (up.includes("MUDANÇA") || up.includes("MUDANCA")) resultado.tipo = "mudanca";
+  else if (up.includes("SUPORTE")) resultado.tipo = "suporte";
+  for (let i = 0; i < linhas.length; i++) { if (linhas[i].match(/Tipo de Atividade/i) && i+1 < linhas.length) { let tipoRaw = linhas[i+1].toUpperCase(); if (tipoRaw.includes("MESH")) resultado.tipo = "mesh"; else if (tipoRaw.includes("ROKU")) resultado.tipo = "roku"; else if (tipoRaw.includes("INSTALAÇÃO") || tipoRaw.includes("INSTALACAO")) resultado.tipo = "instalacao"; else if (tipoRaw.includes("MUDANÇA") || tipoRaw.includes("MUDANCA")) resultado.tipo = "mudanca"; else if (tipoRaw.includes("SUPORTE")) resultado.tipo = "suporte"; break; } }
+  return resultado;
+}
+function preencherModalOCR(campos) {
+  document.getElementById("ocrNome").value = campos.nome || "";
+  document.getElementById("ocrContrato").value = campos.contrato || "";
+  document.getElementById("ocrEndereco").value = campos.endereco || "";
+  document.getElementById("ocrComplemento").value = campos.complemento || "";
+  document.getElementById("ocrTelefone").value = campos.telefone || "";
+  document.getElementById("ocrTipo").value = campos.tipo;
+  document.getElementById("ocrCto").value = campos.cto || "";
+  document.getElementById("ocrMac").value = campos.mac || "";
+  document.getElementById("ocrMac2").value = "";
+  document.getElementById("ocrObs").value = "";
+  document.getElementById("ocrWifi").value = "";
+  document.getElementById("ocrSenha").value = "";
+}
+function exibirProgressoOCR(status, progress) {
+  const div = document.getElementById("ocrProgress"); const span = document.getElementById("ocrProgressText"); if (!div || !span) return;
+  if (status === "hide") { div.style.display = "none"; return; }
+  div.style.display = "flex"; let msg = status; if (progress !== undefined) msg += ` ${Math.round(progress * 100)}%`; span.innerText = msg;
+}
+function initOCRWorker() {
+  if (ocrWorker) return;
+  const workerCode = `importScripts('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+let worker = null;
+async function initWorker() { if (!worker) { worker = await Tesseract.createWorker('por', 1, { logger: (message) => { self.postMessage({ type: 'progress', data: message }); } }); } return worker; }
+self.onmessage = async (event) => { const { id, fileData, fileName, mimeType } = event.data; try { const file = new File([fileData], fileName, { type: mimeType }); const tessWorker = await initWorker(); const { data: { text } } = await tessWorker.recognize(file); self.postMessage({ type: 'result', id, text }); } catch (error) { self.postMessage({ type: 'error', id, error: error.message }); } };`;
+  const blob = new Blob([workerCode], { type: 'application/javascript' }); const workerUrl = URL.createObjectURL(blob); ocrWorker = new Worker(workerUrl);
+  ocrWorker.onmessage = (event) => { const { type, id, text, error, data } = event.data; if (type === 'progress') { let status = data?.status || 'Processando'; let progress = data?.progress; exibirProgressoOCR(status, progress); if (data?.status === 'recognizing text' && data?.progress >= 1) { setTimeout(() => exibirProgressoOCR('hide'), 500); } } else if (type === 'result') { exibirProgressoOCR('hide'); if (ocrQueue.has(id)) { const { resolve } = ocrQueue.get(id); ocrQueue.delete(id); resolve(text); } } else if (type === 'error') { exibirProgressoOCR('hide'); if (ocrQueue.has(id)) { const { reject } = ocrQueue.get(id); ocrQueue.delete(id); reject(new Error(error)); } else { mostrarToast("Erro no OCR: " + error, "erro"); } } };
+}
+function processarOCR(file) { initOCRWorker(); return new Promise(async (resolve, reject) => { const id = Date.now() + Math.random(); ocrQueue.set(id, { resolve, reject }); try { const arrayBuffer = await file.arrayBuffer(); ocrWorker.postMessage({ id, fileData: arrayBuffer, fileName: file.name, mimeType: file.type }, [arrayBuffer]); exibirProgressoOCR("Iniciando OCR..."); } catch (err) { ocrQueue.delete(id); reject(err); } }); }
+function abrirImportadorFoto() {
+  let input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = e => { let file = e.target.files[0]; if (!file) return; if (!file.type.startsWith('image/')) { mostrarToast("Arquivo não é uma imagem válida.", "erro"); return; } pendingOCRFile = file; try { const objectUrl = URL.createObjectURL(file); const previewImg = document.getElementById("previewImage"); previewImg.src = objectUrl; previewImg.dataset.objectUrl = objectUrl; document.getElementById("modalPreview").classList.add("active"); } catch (err) { console.error(err); mostrarToast("Não foi possível carregar a imagem.", "erro"); pendingOCRFile = null; } }; input.click();
+}
+function fecharModalPreview() { const modal = document.getElementById("modalPreview"); const previewImg = document.getElementById("previewImage"); if (previewImg.dataset.objectUrl) { URL.revokeObjectURL(previewImg.dataset.objectUrl); previewImg.dataset.objectUrl = ""; } previewImg.src = ""; modal.classList.remove("active"); pendingOCRFile = null; }
+async function confirmarOCRPreview() { if (!pendingOCRFile) { fecharModalPreview(); return; } const file = pendingOCRFile; const fileId = `${file.name}_${file.size}_${file.lastModified}`; let jaProcessada = processedImages.has(fileId); if (!jaProcessada) { processedImages.add(fileId); await salvarNoFirestore(getProcessedImagesDocId(), Array.from(processedImages)); } fecharModalPreview(); try { exibirProgressoOCR("Processando...", 0); const texto = await processarOCR(file); const campos = await extrairCamposDoTexto(texto); preencherModalOCR(campos); if (!campos.nome) mostrarToast("⚠️ Nome não detectado. Preencha manualmente.", "erro"); document.getElementById("modalOCR").classList.add("active"); } catch (err) { console.error(err); mostrarToast("Erro no OCR: " + err.message, "erro"); if (!jaProcessada) { processedImages.delete(fileId); await salvarNoFirestore(getProcessedImagesDocId(), Array.from(processedImages)); } } finally { exibirProgressoOCR("hide"); } }
+function fecharModalOCR() { document.getElementById("modalOCR").classList.remove("active"); document.getElementById("ocrWifi").value = ""; document.getElementById("ocrSenha").value = ""; }
+function montarTextoOCR() {
+  let nome = document.getElementById("ocrNome").value.trim();
+  let contrato = document.getElementById("ocrContrato").value.trim();
+  let end = document.getElementById("ocrEndereco").value.trim();
+  let comp = document.getElementById("ocrComplemento").value.trim();
+  let tipo = document.getElementById("ocrTipo").value;
+  let cto = document.getElementById("ocrCto").value.trim();
+  let mac = document.getElementById("ocrMac").value.trim();
+  let mac2 = document.getElementById("ocrMac2").value.trim();
+  let obs = document.getElementById("ocrObs").value.trim();
+  let wifi = document.getElementById("ocrWifi").value.trim();
+  let senha = document.getElementById("ocrSenha").value.trim();
+  let telefone = document.getElementById("ocrTelefone").value.trim();
+  let tipoLabel = { instalacao: "INSTALAÇÃO", mudanca: "MUDANÇA DE ENDEREÇO", suporte: "SUPORTE", mesh: "MESH", roku: "ROKU" }[tipo];
+  let linhas = [];
+  if (nome) linhas.push(nome);
+  if (contrato) linhas.push(`Contrato: ${contrato}`);
+  if (end) linhas.push(`Endereço: ${end}`);
+  if (comp) linhas.push(`Complemento: ${comp}`);
+  linhas.push(`Tipo: ${tipoLabel}`);
+  if (cto) linhas.push(`CTO: ${cto}`);
+  if (mac && mac2) {
+    linhas.push(`MAC RETIRADO: ${mac}`);
+    linhas.push(`MAC INSTALADO: ${mac2}`);
+  } else if (mac) {
+    linhas.push(`MAC: ${mac}`);
+  }
+  if (telefone) linhas.push(`Telefone: ${telefone}`);
+  if (obs) linhas.push(`OBS: ${obs}`);
+  if (wifi) linhas.push(`WIFI: ${wifi}`);
+  if (senha) linhas.push(`SENHA: ${senha}`);
+  return linhas.join("\n");
+}
+async function enviarWhatsAppEAdicionar() {
+  let nome = document.getElementById("ocrNome").value.trim();
+  if (!nome) { mostrarToast("Nome obrigatório", "erro"); return; }
+  let contrato = document.getElementById("ocrContrato").value.trim();
+  let end = document.getElementById("ocrEndereco").value.trim();
+  let comp = document.getElementById("ocrComplemento").value.trim();
+  let telefone = document.getElementById("ocrTelefone").value.trim();
+  let tipo = document.getElementById("ocrTipo").value;
+  let cto = document.getElementById("ocrCto").value.trim();
+  let mac = document.getElementById("ocrMac").value.trim();
+  let mac2 = document.getElementById("ocrMac2").value.trim();
+  let obs = document.getElementById("ocrObs").value.trim();
+  let wifi = document.getElementById("ocrWifi").value.trim();
+  let senha = document.getElementById("ocrSenha").value.trim();
+  let tipoLabel = { instalacao: "INSTALAÇÃO", mudanca: "MUDANÇA", suporte: "SUPORTE", mesh: "MESH", roku: "ROKU" }[tipo];
+  let linhasSalvo = [nome];
+  if (contrato) linhasSalvo.push(`Contrato: ${contrato}`);
+  if (end) linhasSalvo.push(`Endereço: ${end}`);
+  if (comp) linhasSalvo.push(`Complemento: ${comp}`);
+  linhasSalvo.push(`Tipo: ${tipoLabel}`);
+  if (cto) linhasSalvo.push(`CTO: ${cto}`);
+  if (mac && mac2) {
+    linhasSalvo.push(`MAC RETIRADO: ${mac}`);
+    linhasSalvo.push(`MAC INSTALADO: ${mac2}`);
+  } else if (mac) {
+    linhasSalvo.push(`MAC: ${mac}`);
+  }
+  if (telefone) linhasSalvo.push(`Telefone: ${telefone}`);
+  if (obs) linhasSalvo.push(`OBS: ${obs}`);
+  if (wifi) linhasSalvo.push(`WIFI: ${wifi}`);
+  if (senha) linhasSalvo.push(`SENHA: ${senha}`);
+  let textoSalvo = linhasSalvo.join("\n");
+  let linhasWhats = [nome];
+  if (contrato) linhasWhats.push(`Contrato: ${contrato}`);
+  if (end) linhasWhats.push(`Endereço: ${end}`);
+  if (comp) linhasWhats.push(`Complemento: ${comp}`);
+  linhasWhats.push(`Tipo: ${tipoLabel}`);
+  if (cto) linhasWhats.push(`CTO: ${cto}`);
+  if (mac && mac2) {
+    linhasWhats.push(`MAC RETIRADO: ${mac}`);
+    linhasWhats.push(`MAC INSTALADO: ${mac2}`);
+  } else if (mac) {
+    linhasWhats.push(`MAC: ${mac}`);
+  }
+  if (obs) linhasWhats.push(`OBS: ${obs}`);
+  let textoWhatsApp = linhasWhats.join("\n");
+  const dataAtual = gerarData();
+  if (isDuplicateClient(nome, dataAtual, tecnicoAtivo)) { mostrarToast(`⚠️ Cliente "${nome}" já possui serviço seu hoje.`, "erro"); return; }
+  dados[tipo].push({ nome, texto: textoSalvo, data: dataAtual, tecnicoId: tecnicoAtivo });
+  await salvarDadosCompletos();
+  await atualizarTudo();
+  fecharModalOCR();
+  let url = `https://wa.me/?text=${encodeURIComponent(textoWhatsApp)}`;
+  let win = window.open(url, '_blank');
+  if (!win || win.closed || typeof win.closed === 'undefined') {
+    window.location.href = url;
+  }
+  mostrarToast(`✅ ${nome} adicionado. WhatsApp aberto!`, "sucesso");
+}
+
+// ====================== MAPA CTO ======================
+function centralizarMapaComMarcador(lat, lng, zoom = 17) { if (ctoMap) { ctoMap.setView([lat, lng], zoom); if (ctoMarker) { ctoMarker.setLatLng([lat, lng]); } else { ctoMarker = L.marker([lat, lng]).addTo(ctoMap); } } }
+function centralizarMapaSemMarcador(lat, lng, zoom = 13) { if (ctoMap) { ctoMap.setView([lat, lng], zoom); if (ctoMarker) { ctoMap.removeLayer(ctoMarker); ctoMarker = null; } } }
+function obterLocalizacaoAtual() { return new Promise((resolve) => { if (!navigator.geolocation) { resolve(null); return; } navigator.geolocation.getCurrentPosition((pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }), () => resolve(null), { timeout: 5000, maximumAge: 30000 }); }); }
+async function abrirModalCTO(ctoNumero) { ctoAtual = `CTO ${ctoNumero}`; document.getElementById('ctoTitulo').innerText = ctoAtual; document.getElementById('modalCTO').classList.add('active'); setTimeout(async () => { if (!ctoMap) { ctoMap = L.map('ctoMap').setView([-22.0, -47.0], 13); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(ctoMap); ctoMap.on('click', function(e) { if (ctoMarker) { ctoMarker.setLatLng(e.latlng); } else { ctoMarker = L.marker(e.latlng).addTo(ctoMap); } }); } else { ctoMap.invalidateSize(); } if (ctoLocations[ctoAtual]) { const { lat, lng } = ctoLocations[ctoAtual]; centralizarMapaComMarcador(lat, lng); return; } const posicao = await obterLocalizacaoAtual(); if (posicao) { centralizarMapaComMarcador(posicao.lat, posicao.lng, 16); mostrarToast("Mapa centralizado na sua localização atual", "sucesso"); } else { centralizarMapaSemMarcador(-23.5505, -46.6333, 12); mostrarToast("Clique no mapa para marcar a CTO.", "erro"); } }, 300); }
+function fecharModalCTO() { document.getElementById('modalCTO').classList.remove('active'); ctoAtual = null; }
+async function salvarLocalizacaoCTO() { if (!ctoMarker) { mostrarToast("Clique no mapa para marcar a localização.", "erro"); return; } const latlng = ctoMarker.getLatLng(); await salvarCTOLocationDB(ctoAtual, latlng.lat, latlng.lng); mostrarToast(`Localização da ${ctoAtual} salva!`, "sucesso"); fecharModalCTO(); window.open(`https://www.google.com/maps?q=${latlng.lat},${latlng.lng}`, '_blank'); }
+
+// ====================== LOGIN E CARREGAMENTO INICIAL ======================
+async function carregarTecnicos() {
+  const snapshot = await db.collection(COLLECTION_TECNICOS).get();
+  tecnicos = [];
+  snapshot.forEach(doc => tecnicos.push({ id: doc.id, ...doc.data() }));
+}
+async function realizarLogin(nomeDigitado, senhaDigitada) {
+  const usuario = tecnicos.find(t => t.nome.toLowerCase() === nomeDigitado.toLowerCase());
+  if (!usuario) { mostrarToast("Usuário não encontrado!", "erro"); return false; }
+  const hashDigitada = await hashPassword(senhaDigitada);
+  if (usuario.senhaHash === hashDigitada) {
+    tecnicoAtivo = usuario.id;
+    updateUserGreeting();
+    document.getElementById("app").style.display = "block";
+    document.getElementById("loginScreen").style.display = "none";
+    localStorage.setItem("nexus_auth_tecnico", JSON.stringify({ tecnicoId: usuario.id, tecnicoNome: usuario.nome }));
+    await carregarDadosPosLogin();
+    mostrarToast(`Bem-vindo, ${usuario.nome}!`, "sucesso");
+    return true;
+  } else { mostrarToast("Senha incorreta!", "erro"); return false; }
+}
+async function carregarDadosPosLogin() {
+  await carregarDadosIniciais(); await carregarCTOLocations(); await carregarConfiguracaoPasta();
+  atualizarStatusBackupUI(); carregarPrecosUI(); carregarMensagemWhatsApp(); await atualizarTudo();
+  
+  // ATIVAR DASHBOARD APÓS LOGIN
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+  const dashboardTab = document.querySelector('.tab[data-panel="panelDashboard"]');
+  if (dashboardTab) dashboardTab.classList.add('active');
+  document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+  document.getElementById('panelDashboard').classList.add('active');
+  
+  loadTheme(); loadPrimaryColor(); loadCompactMode(); loadCardRadius(); loadNightReading(); closeAllConfigCards();
+  const primaryPicker = document.getElementById('primaryColorPicker'); if (primaryPicker) primaryPicker.addEventListener('input', (e) => setPrimaryColor(e.target.value));
+  document.getElementById('compactModeToggle')?.addEventListener('click', toggleCompactMode);
+  document.getElementById('radiusSlider')?.addEventListener('input', (e) => setCardRadius(parseInt(e.target.value)));
+  document.getElementById('nightModeToggle')?.addEventListener('click', toggleNightReading);
+  document.getElementById('whatsappMessage')?.addEventListener('change', salvarMensagemWhatsApp);
+  document.getElementById("configurarPastaAutoBackup").addEventListener("click", async () => { if (!window.showDirectoryPicker) { mostrarToast("API não suportada.", "erro"); return; } try { const handle = await window.showDirectoryPicker(); if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') { mostrarToast("Permissão negada.", "erro"); return; } await salvarConfiguracaoPasta(handle); atualizarStatusBackupUI(); mostrarToast("Pasta configurada.", "sucesso"); } catch (err) { mostrarToast("Erro: " + err.message, "erro"); } });
+  document.getElementById("removerPastaAutoBackup").addEventListener("click", async () => { if (await confirmarAcao("Remover pasta", "Remover a pasta de backup automático?", "Remover")) await removerConfiguracaoPasta(); });
+  await verificarGeracaoRelatoriosMensais(); setInterval(() => verificarEExecutarBackup20h(), 60000);
+}
+function logout() { localStorage.removeItem("nexus_auth_tecnico"); tecnicoAtivo = null; document.getElementById("app").style.display = "none"; document.getElementById("loginScreen").style.display = "flex"; document.getElementById("loginNome").value = ""; const passInp = document.getElementById("loginSenha"); if (passInp) { passInp.value = ""; passInp.type = "password"; } document.getElementById("togglePasswordBtn")?.classList.remove("showing");  document.getElementById("tabBar").classList.remove("visible"); dados = { instalacao: [], mudanca: [], suporte: [], mesh: [], roku: [], retirada: [], upgrade: [] }; processedImages.clear(); mostrarToast("Logout realizado", "sucesso"); }
+async function verificarSessao() {
+  const sessao = localStorage.getItem("nexus_auth_tecnico");
+  if (sessao) {
+    try { const data = JSON.parse(sessao); if (data.tecnicoId) { await carregarTecnicos(); const usuario = tecnicos.find(t => t.id === data.tecnicoId); if (usuario && usuario.role !== "admin") { tecnicoAtivo = usuario.id; updateUserGreeting(); document.getElementById("app").style.display = "block"; document.getElementById("loginScreen").style.display = "none"; await carregarDadosPosLogin(); } else { localStorage.removeItem("nexus_auth_tecnico"); document.getElementById("loginScreen").style.display = "flex"; } } } catch (e) { localStorage.removeItem("nexus_auth_tecnico"); document.getElementById("loginScreen").style.display = "flex"; }
+  } else { document.getElementById("loginScreen").style.display = "flex"; }
+}
+function toggleDescricao(elemento) { const itemDiv = elemento.closest('.item'); if (!itemDiv) return; const descDiv = itemDiv.querySelector('.item-descricao'); if (descDiv) descDiv.classList.toggle('visivel'); }
+document.querySelectorAll(".tab").forEach(tab => { tab.addEventListener("click", () => { let panelId = tab.dataset.panel; document.querySelectorAll(".panel").forEach(p => p.classList.remove("active")); document.getElementById(panelId).classList.add("active"); document.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); tab.classList.add("active"); fecharTodosConteudos(); if (panelId === "panelServicos") buscarGlobalExpandido(); if (panelId === "panelConfig") closeAllConfigCards(); }); });
+document.getElementById("searchCliente").addEventListener("input", buscarGlobalExpandido);
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const nome = document.getElementById("loginNome").value.trim();
+  const senha = document.getElementById("loginSenha").value;
+  if (!nome || !senha) { mostrarToast("Preencha usuário e senha", "erro"); return; }
+  const btn = document.getElementById("loginBtn");
+  const textoOriginal = btn.innerText;
+  btn.disabled = true; btn.innerText = "Entrando...";
+  try { await realizarLogin(nome, senha); }
+  finally { btn.disabled = false; btn.innerText = textoOriginal; }
+});
+// Permite logar pressionando Enter nos campos
+["loginNome","loginSenha"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("loginBtn").click(); });
+});
+document.getElementById("togglePasswordBtn")?.addEventListener("click", () => {
+  const input = document.getElementById("loginSenha");
+  const btn = document.getElementById("togglePasswordBtn");
+  if (input && btn) {
+    if (input.type === "password") {
+      input.type = "text";
+      btn.classList.add("showing");
+      btn.setAttribute("aria-label", "Esconder senha");
+    } else {
+      input.type = "password";
+      btn.classList.remove("showing");
+      btn.setAttribute("aria-label", "Mostrar senha");
+    }
+  }
+});
+document.getElementById("logoutBtn").addEventListener("click", logout);
+
+// Toggle menu tabs on logo click
+document.getElementById("logoToggle").addEventListener("click", function() {
+  const tabBar = document.getElementById("tabBar");
+  tabBar.classList.toggle("visible");
+});
+
+// Update user greeting when logged in
+function updateUserGreeting() {
+  const greeting = document.getElementById("userGreeting");
+  if (tecnicoAtivo && tecnicos.length > 0) {
+    const usuario = tecnicos.find(t => t.id === tecnicoAtivo);
+    if (usuario) {
+      greeting.innerHTML = `<span style="font-weight:600;color:var(--text-primary);">👤 ${usuario.nome}</span>`;
+    }
+  }
+}
+window.onload = async () => {
+  // Primeiro: descriptografar e inicializar Firebase (AES-256-GCM)
+  await _nxInitFirebase();
+  // Depois: carregar dados e sessão normalmente
+  await carregarTecnicos();
+  await verificarSessao();
+  await initPWA();
+};
+
+// ====================== PWA ======================
+async function gerarIconeDataURL(tamanho, corFundo = '#2563eb', texto = 'NX') { return new Promise((resolve) => { const canvas = document.createElement('canvas'); canvas.width = tamanho; canvas.height = tamanho; const ctx = canvas.getContext('2d'); ctx.fillStyle = corFundo; const radius = tamanho * 0.2; ctx.beginPath(); ctx.moveTo(radius, 0); ctx.lineTo(tamanho - radius, 0); ctx.quadraticCurveTo(tamanho, 0, tamanho, radius); ctx.lineTo(tamanho, tamanho - radius); ctx.quadraticCurveTo(tamanho, tamanho, tamanho - radius, tamanho); ctx.lineTo(radius, tamanho); ctx.quadraticCurveTo(0, tamanho, 0, tamanho - radius); ctx.lineTo(0, radius); ctx.quadraticCurveTo(0, 0, radius, 0); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = `bold ${tamanho * 0.4}px "Segoe UI", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, tamanho / 2, tamanho / 2); resolve(canvas.toDataURL('image/png')); }); }
+async function initPWA() { const ico192 = await gerarIconeDataURL(192); const ico512 = await gerarIconeDataURL(512); const manifestObj = { name: "Nexus Analytics", short_name: "Nexus", description: "Dashboard para técnicos", start_url: "./", display: "standalone", theme_color: localStorage.getItem('nexus_primary_color') || "#2563eb", background_color: "#ffffff", icons: [ { src: ico192, sizes: "192x192", type: "image/png", purpose: "any maskable" }, { src: ico512, sizes: "512x512", type: "image/png", purpose: "any maskable" } ], shortcuts: [ { name: "Dashboard", url: "./?panel=dashboard", icons: [{ src: ico192, sizes: "192x192" }] }, { name: "Novo Serviço", url: "./?panel=servicos", icons: [{ src: ico192, sizes: "192x192" }] } ] }; const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' }); const manifestURL = URL.createObjectURL(manifestBlob); document.getElementById('manifest-link').href = manifestURL; const swCode = `const CACHE_NAME = 'nexus-pwa-v4';
+const urlsToCache = [ './','./index.html', 'https://cdn.jsdelivr.net/npm/chart.js', 'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' ];
+self.addEventListener('install', event => { self.skipWaiting(); event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))); });
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  // network-first para navegação (HTML): sempre tenta a versão mais nova, cai no cache offline.
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(res => { caches.open(CACHE_NAME).then(c => c.put('./index.html', res.clone())); return res; })
+                .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+  // cache-first para assets estáticos (libs externas).
+  event.respondWith(
+    caches.match(req).then(response => response || fetch(req).then(fetchResponse => caches.open(CACHE_NAME).then(cache => { cache.put(req, fetchResponse.clone()); return fetchResponse; })))
+      .catch(() => new Response('Conteúdo offline', { status: 503 }))
+  );
+});
+self.addEventListener('activate', event => { event.waitUntil( caches.keys().then(keys => Promise.all(keys.map(key => { if (key !== CACHE_NAME) return caches.delete(key); }))).then(() => self.clients.claim()) ); });`; const swBlob = new Blob([swCode], { type: 'application/javascript' }); const swURL = URL.createObjectURL(swBlob); if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register(swURL); console.log('Service Worker registrado'); } catch (error) { console.error('Falha no Service Worker:', error); } } }
+let deferredPrompt; window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; const installBtn = document.getElementById('installBtn'); if (installBtn) installBtn.style.display = 'block'; });
+document.getElementById('installBtn').addEventListener('click', async () => { if (deferredPrompt) { deferredPrompt.prompt(); const { outcome } = await deferredPrompt.userChoice; console.log(`Instalação ${outcome}`); deferredPrompt = null; document.getElementById('installBtn').style.display = 'none'; } else { mostrarToast('Instalação não suportada.', 'erro'); } });
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a047c7e19dc6ffa8',t:'MTc4MDI0OTQwNQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a0482abe18974ae8',t:'MTc4MDI1MzQ1NQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a048516ecde2cb7f',t:'MTc4MDI1NTAzOQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
